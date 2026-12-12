@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praça Limpa</title>
+<meta name="claude:search" content="Jogo 3D de navegador sobre cuidar da praça: o Tuninho ou alguém da Família Pinha (Seu Pinhaldo, Dona Pinhália ou a adolescente de fones) limpa quatro áreas de uma praça usando vassoura, pegador e regador, leva o lixo ao ecoponto e a casca de fruta à composteira. Cada área limpa volta a ter cor, flores, água na fonte e luz no letreiro. Jogo calmo de exploração em terceira pessoa, sem tempo correndo contra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#18472f,#0c2419);--panel:light-dark(#22603f,#143524);--ink:#fff8ec;--soft:light-dark(#d4eedb,#a6c9b2);--acc:#ffcf3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline;justify-content:space-between}
+h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+header p{margin:0;color:var(--soft)}
+.stage{max-width:1240px;margin:0 auto;padding:0 16px}
+.frame{position:relative;border-radius:22px;overflow:hidden;background:#9fd6f2;aspect-ratio:16/9;box-shadow:0 18px 40px rgba(0,0,0,.35),0 0 0 6px #6b3f1c,0 0 0 10px #3d220d;touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:700px){.frame{aspect-ratio:3/4}}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:12px 12px auto 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.chip{background:rgba(8,30,18,.72);border-radius:14px;padding:6px 14px;line-height:1.15}
+.chip b{display:block;font-size:clamp(18px,2.6vw,26px)}
+.chip small{color:var(--acc);font-weight:700}
+.zonas{display:grid;gap:4px;min-width:170px}
+.zona{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:13px;font-weight:700}
+.zona i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:-2px}
+.zona i span{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.zona.ok span{background:#6ee7a8}
+.zona em{font-style:normal;text-align:right;color:var(--soft)}
+#ferr{display:flex;align-items:center;gap:8px}
+#ferr i{font-style:normal;font-size:12px;color:var(--soft);display:block}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:rgba(8,30,18,.85);padding:8px 22px;border-radius:999px;font-weight:800;font-size:clamp(15px,2.2vw,22px);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+#ferrBotoes{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
+#ferrBotoes button{width:78px;min-height:78px;border-radius:18px;border:3px solid rgba(255,255,255,.55);background:rgba(8,30,18,.72);color:#fff;font-weight:800;font-size:12px;cursor:pointer;display:grid;place-items:center;padding:4px}
+#ferrBotoes svg{width:40px;height:40px}
+#ferrBotoes button[aria-pressed=true]{background:var(--acc);color:#3a2306;border-color:#fff;transform:scale(1.06)}
+#ferrBotoes button[disabled]{opacity:.35}
+#ferrBotoes button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:700px){#ferrBotoes button{width:64px;min-height:64px}#ferrBotoes svg{width:32px;height:32px}}
+#usar{position:absolute;right:14px;bottom:14px;width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:var(--acc);color:#3a2306;font-weight:800;font-size:18px;line-height:1.05;cursor:pointer;box-shadow:0 6px 0 #b8860b;touch-action:none}
+#usar:active,#usar.on{transform:translateY(4px);box-shadow:0 2px 0 #b8860b}
+#usar[disabled]{opacity:.45}
+#usar:focus-visible,.cta:focus-visible,.sec:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bPause{position:absolute;left:14px;bottom:14px;min-width:48px;min-height:48px;border:0;border-radius:14px;background:rgba(8,30,18,.78);color:#fff;font-weight:800;cursor:pointer}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:5%;background:radial-gradient(circle at 50% 45%,rgba(8,30,18,.5),rgba(8,30,18,.9))}
+.ov[hidden]{display:none}
+.ov .txt{max-width:580px;text-align:center}
+.ov h2{margin:0 0 6px;font-size:clamp(30px,5.5vw,58px);line-height:1;color:var(--acc)}
+.ov p{margin:0 0 14px;font-size:clamp(15px,2vw,19px)}
+.escolha{display:flex;justify-content:center;margin:0 0 12px}
+#nomeP{background:#fff;color:#18472f;border-radius:999px;padding:4px 24px;font-weight:800;font-size:clamp(18px,2.6vw,26px)}
+.seta-p{position:absolute;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:var(--acc);color:#3a2306;font-size:28px;font-weight:800;cursor:pointer;box-shadow:0 5px 0 #b8860b;display:grid;place-items:center}
+.seta-p:active{box-shadow:0 2px 0 #b8860b;margin-top:3px}
+.seta-p:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#bAnt{left:max(14px,18%)}#bProx{right:max(14px,18%)}
+@media(max-width:700px){#bAnt{left:10px}#bProx{right:10px}.seta-p{width:52px;height:52px;font-size:22px}}
+/* tela de escolha: o personagem aparece inteiro no meio */
+.ov.sel{background:linear-gradient(rgba(8,30,18,.78),rgba(8,30,18,0) 24%,rgba(8,30,18,0) 70%,rgba(8,30,18,.85));align-items:stretch;padding:2.5% 4%}
+.ov.sel .txt{display:flex;flex-direction:column;justify-content:flex-end;width:100%}
+.ov.sel h2{margin:0 0 auto;text-shadow:0 3px 8px rgba(0,0,0,.6)}
+.ov.sel p{display:none}
+.ov:not(.sel) .escolha{display:none}
+.frame.sel .hud,.frame.sel #ferrBotoes,.frame.sel #usar,.frame.sel #bPause{display:none}
+.botoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cta{border:0;border-radius:999px;padding:10px 30px;min-height:52px;background:var(--acc);color:#3a2306;font-weight:800;font-size:clamp(17px,2.2vw,21px);cursor:pointer;box-shadow:0 5px 0 #b8860b}
+.cta:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
+.cta[disabled]{opacity:.6;cursor:wait}
+.sec{border:2px solid rgba(255,255,255,.6);border-radius:999px;padding:8px 22px;min-height:52px;background:transparent;color:#fff;font-weight:800;cursor:pointer}
+#stick{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);pointer-events:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.75)}
+@media(max-width:700px){.zonas{min-width:130px}.zona{font-size:11px}}
+</style>
+<header>
+  <h1>Praça Limpa</h1>
+  <p>Varra, recolha e regue até a praça inteira voltar a ter cor.</p>
+</header>
+<section class="stage">
+  <div class="frame" id="frame">
+    <canvas id="gl"></canvas>
+    <div class="hud">
+      <div class="chip zonas" id="zonas"></div>
+      <div class="chip" style="text-align:right"><b id="hTotal">0%</b><small id="hTempo">0:00</small></div>
+    </div>
+    <div class="hud" style="inset:auto auto 14px 74px"><div class="chip" id="ferr"><b id="ferrNome" style="font-size:18px">Mãos livres</b></div></div>
+    <div id="toast"></div>
+    <div id="stick"><i></i></div>
+    <div id="ferrBotoes" role="toolbar" aria-label="Ferramentas">
+      <button id="fVassoura" aria-pressed="false" title="Vassoura (1)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 4 L19 30" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M16 27 L25 32 L20 44 L6 37 Z" fill="#e0b85a"/><path d="M16 27 L25 32 L23 35 L14 30 Z" fill="#e23b2e"/><path d="M9 38 L8 43 M13 40 L12 45 M17 42 L16 46" stroke="#b08a3a" stroke-width="2"/></svg><span>Vassoura</span></button>
+      <button id="fRegador" aria-pressed="false" title="Regador (2)"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="18" width="20" height="20" rx="4" fill="#2b8fd0"/><path d="M14 18 Q22 6 30 18" fill="none" stroke="#2b8fd0" stroke-width="4"/><path d="M31 26 L43 16" stroke="#2b8fd0" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="15" r="3" fill="#7ad3ff"/></svg><span>Regador</span></button>
+    </div>
+    <button id="usar">Pular</button>
+    <button id="bPause" aria-label="Pausar">II</button>
+    <div class="ov" id="ov">
+      <div class="txt">
+        <h2 id="ovT">Praça Limpa</h2>
+        <p id="ovP">A praça amanheceu suja e sem cor. Chegue perto de cada tarefa e segure <b>Usar</b> (Espaço): a vassoura varre a sujeira, o pegador recolhe o lixo e o regador cuida das plantas. Leve o lixo ao ecoponto no centro, na lixeira da cor certa, e a casca de fruta à composteira.</p>
+        <div class="escolha" id="escolha" role="group" aria-label="Personagem">
+          <button class="seta-p" id="bAnt" type="button" aria-label="Personagem anterior">&#10094;</button>
+          <span id="nomeP" aria-live="polite">Tuninho</span>
+          <button class="seta-p" id="bProx" type="button" aria-label="Próximo personagem">&#10095;</button>
+        </div>
+        <div class="botoes"><button class="cta" id="bJogar" disabled>Carregando…</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+.info{max-width:1240px;margin:0 auto;padding:24px 16px 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--panel);border-radius:18px;padding:18px 20px}
+.card h3{margin:0 0 8px;font-size:22px;line-height:1.1}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.keys dt{font-weight:800;color:var(--acc)}.keys dd{margin:0}
+.card p{margin:0 0 6px;color:var(--soft)}
+.lista{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.lista li{display:flex;gap:10px;align-items:baseline}
+.lista b{min-width:96px;border-radius:8px;padding:0 8px;color:#fff;text-align:center}
+</style>
+<section class="info">
+  <div class="card">
+    <h3>Controles</h3>
+    <dl class="keys">
+      <dt>W A S D / setas</dt><dd>andar (Shift corre)</dd>
+      <dt>Espaço</dt><dd>perto de uma tarefa usa a ferramenta (segure para varrer e regar); longe, pula</dd>
+      <dt>Subir</dt><dd>suba pelo escorregador até a torre do parquinho e pelos degraus da arquibancada</dd>
+      <dt>1 / 2 ou botões à esquerda</dt><dd>pegar ou guardar a vassoura / o regador</dd>
+      <dt>Lixo</dt><dd>passe por cima com as mãos livres para pegar</dd>
+      <dt>Arrastar o mouse</dt><dd>girar a câmera</dd>
+      <dt>Arrastar para cima ou para baixo</dt><dd>inclina a câmera (também com dois dedos no celular)</dd>
+      <dt>Rodinha do mouse</dt><dd>aproximar e afastar (com Shift, gira)</dd>
+      <dt>Q / R</dt><dd>girar a câmera 45° (andando para frente ela volta para trás do personagem)</dd>
+      <dt>P</dt><dd>pausar</dd>
+      <dt>Celular</dt><dd>um dedo anda; dois dedos aproximam (pinça) e giram a câmera; segure o botão para varrer e regar</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Ferramentas</h3>
+    <p>A ferramenta certa aparece sozinha na mão quando você chega perto de uma tarefa.</p>
+    <ul class="lista">
+      <li><b style="background:#8a5a2b">Vassoura</b><span>folhas e poeira no chão</span></li>
+      <li><b style="background:#555">Pegador</b><span>lixo jogado: leve ao ecoponto</span></li>
+      <li><b style="background:#1e7fb0">Regador</b><span>plantas murchas voltam a florir</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Ecoponto</h3>
+    <ul class="lista">
+      <li><b style="background:#1e6fd9">Azul</b><span>papel</span></li>
+      <li><b style="background:#e23b2e">Vermelha</b><span>plástico</span></li>
+      <li><b style="background:#c99700">Amarela</b><span>metal</span></li>
+      <li><b style="background:#2e9e4a">Verde</b><span>vidro</span></li>
+      <li><b style="background:#6b4a2a">Composteira</b><span>casca de fruta e restos de comida</span></li>
+    </ul>
+  </div>
+</section>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
+import { FontLoader } from './lib/loaders/FontLoader.js';
+import { TextGeometry } from './lib/geometries/TextGeometry.js';
+const $ = id => document.getElementById(id);
+const frame = $('frame');
+
+/* ================= CONFIGURAÇÃO ================= */
+const A = { passo: 1.0, pernas: 0.6, joelhos: 0.9, bracos: 0.7, cotovelos: 0.5, quadril: 0.05, inclina: 0.12, velAndar: 2.6, velCorrer: 4.8, suavidade: 12 };
+const TIPOS = [
+  { nome: 'papel', cor: 0x1e6fd9, lixeira: 'azul' },
+  { nome: 'plástico', cor: 0xe23b2e, lixeira: 'vermelha' },
+  { nome: 'metal', cor: 0xf2c200, lixeira: 'amarela' },
+  { nome: 'vidro', cor: 0x2e9e4a, lixeira: 'verde' },
+  { nome: 'orgânico', cor: 0x6b4a2a, lixeira: 'composteira' }
+];
+const LIMITE = 16;   // raio andável
+
+/* ================= CENA ================= */
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const corCeuSujo = new THREE.Color(0xb7bfc4), corCeuLimpo = new THREE.Color(0x8fd0f2);
+scene.background = corCeuSujo.clone(); scene.fog = new THREE.Fog(scene.background, 30, 90);
+const camera = new THREE.PerspectiveCamera(50, 16 / 9, .1, 220);
+const hemi = new THREE.HemisphereLight(0xe8f6ff, 0x6a8a4a, 1.5); scene.add(hemi);
+const sol = new THREE.DirectionalLight(0xfff0d8, 2.3);
+sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 50 });
+sol.shadow.bias = -.0004; sol.shadow.normalBias = .02; scene.add(sol, sol.target);
+function texCanvas(w, h, desenha, rep = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; desenha(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t;
+}
+const obst = [];
+function add(m, x, y, z) { m.position.set(x, y, z); m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); scene.add(m); return m; }
+
+// --- Cores que "voltam": cada área guarda seus materiais e a cor original.
+// Suja = cor acinzentada; limpa = cor original. A cor acompanha o progresso.
+const coloridos = [];   // { mat, cor, zona }
+const cinza = c => { const hsl = {}; c.getHSL(hsl); if (hsl.s < .02 && hsl.l > .9) return new THREE.Color(0xa89c84); return new THREE.Color().setHSL(hsl.h, hsl.s * .15, hsl.l * .7 + .08); };
+function matZ(cor, zona, extra = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: cor, roughness: .85, ...extra });
+  coloridos.push({ mat: m, cor: new THREE.Color(cor), suja: cinza(new THREE.Color(cor)), zona, emis: extra.emissiveIntensity || 0 });
+  return m;
+}
+const mat = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...x });
+
+// --- chão geral (grama e piso também ganham cor com o progresso total: zona -1)
+const grama = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#5fa443'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2200; i++) { g.fillStyle = `hsl(${95 + Math.random() * 20},${45 + Math.random() * 20}%,${30 + Math.random() * 18}%)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } }, 40);
+const chao = new THREE.Mesh(new THREE.CircleGeometry(140, 48).rotateX(-Math.PI / 2), matZ(0xffffff, -1, { map: grama })); chao.receiveShadow = true; scene.add(chao);
+const pisoT = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#b9b2a6'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = `hsl(38,${10 + Math.random() * 6}%,${80 + Math.random() * 8}%)`; g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); } }, 14);
+const praca = new THREE.Mesh(new THREE.CircleGeometry(LIMITE + .8, 64).rotateX(-Math.PI / 2), matZ(0xffffff, -1, { map: pisoT })); praca.position.y = .01; praca.receiveShadow = true; scene.add(praca);
+
+// --- ZONAS: cada uma com centro, nome e o que precisa ser feito
+const ZONAS = [
+  { nome: 'Letreiro', x: 0, z: 9.5 },
+  { nome: 'Parquinho', x: 9.5, z: 0 },
+  { nome: 'Fonte', x: 0, z: -9.5 },
+  { nome: 'Mesas de jogos', x: -9.5, z: 0 }
+].map((z, i) => ({ ...z, i, tarefas: [], feito: 0, total: 0, limpeza: 0, mostrada: 0, completa: false }));
+
+// árvores e araucárias por toda a borda (zona -1)
+function arvore(x, z, cor, s = 1, zona = -1) { const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(.18 * s, .28 * s, 2.4 * s, 7), mat(0x6b4426)); t.position.y = 1.2 * s; g.add(t);
+  const mc = matZ(cor, zona, { flatShading: true });
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry((1.1 + Math.random() * .5) * s, 1), mc);
+    c.position.set((Math.random() - .5) * 1.4 * s, (2.8 + Math.random() * .8) * s, (Math.random() - .5) * 1.4 * s); g.add(c); }
+  add(g, x, 0, z); obst.push({ x, z, r: .45 * s }); }
+function araucaria(x, z, s = 1) { const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(.15 * s, .25 * s, 7 * s, 7), mat(0x5c3a22)); t.position.y = 3.5 * s; g.add(t);
+  const mc = matZ(0x2e6b3a, -1, { flatShading: true });
+  for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.CylinderGeometry((2.6 - i * .6) * s, (2.2 - i * .5) * s, .45 * s, 12), mc); d.position.y = (6.6 + i * .55) * s; g.add(d); }
+  add(g, x, 0, z); obst.push({ x, z, r: .4 * s }); }
+const coresCopa = [0x3f8a3a, 0x4f9b3c, 0xd2692f, 0xe49a2a, 0x2f7a35];
+for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + .06, r = LIMITE + 3 + Math.random() * 5;
+  i % 4 === 0 ? araucaria(Math.sin(a) * r, Math.cos(a) * r, .9 + Math.random() * .3) : arvore(Math.sin(a) * r, Math.cos(a) * r, coresCopa[i % 5], 1 + Math.random() * .4); }
+for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, r = 85 + Math.random() * 15, h = 16 + Math.random() * 22;
+  const m = new THREE.Mesh(new THREE.ConeGeometry(14 + Math.random() * 10, h, 6), matZ(i % 3 ? 0x6f8f6a : 0x8a9a88, -1, { flatShading: true })); m.position.set(Math.sin(a) * r, h / 2 - 1, Math.cos(a) * r); scene.add(m); }
+
+// --- ZONA 0: letreiro TUNAS ♥ DO PARANÁ (o coração acende quando a área fica limpa)
+let coracao = null;
+function letreiro(fonte) {
+  const z = ZONAS[0], g = new THREE.Group(), branco = matZ(0xf7f7f2, 0, { roughness: .5 });
+  const txt = (s, y, x0) => { const geo = new TextGeometry(s, { font: fonte, size: .9, height: .32, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 4 });
+    geo.computeBoundingBox(); const m = new THREE.Mesh(geo, branco); m.position.set(x0, y, 0); g.add(m); return geo.boundingBox; };
+  txt('TUNAS', 1.2, -3.4); const bb = txt('DO PARANA', 0, -3.1);
+  const ac = new THREE.Mesh(new THREE.BoxGeometry(.11, .38, .28), branco); ac.position.set(-3.1 + bb.max.x - .4, 1.07, .16); ac.rotation.z = -.8; g.add(ac);
+  const s = new THREE.Shape(); s.moveTo(0, -.55); s.bezierCurveTo(-.9, .1, -.55, .75, 0, .35); s.bezierCurveTo(.55, .75, .9, .1, 0, -.55);
+  coracao = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .32, bevelSize: .05, bevelThickness: .05, bevelSegments: 3 }), matZ(0xe02424, 0, { roughness: .4, emissive: 0xff2020, emissiveIntensity: .5 }));
+  coracao.scale.setScalar(1.2); coracao.position.set(2.5, 1.7, 0); g.add(coracao);
+  g.rotation.y = Math.PI; add(g, z.x, 0, z.z + 1.6);
+  for (let x = -3.3; x <= 3.5; x += .8) obst.push({ x: z.x - x, z: z.z + 1.6, r: .5 });
+}
+// canteiros com flores em cada zona (as flores crescem quando a zona fica limpa)
+const flores = [];  // { m, zona }
+function canteiro(x, z, zona) {
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, .3, 18), matZ(0x7a5a3a, zona)); add(c, x, .15, z); obst.push({ x, z, r: 1.1 });
+  const cores = [0xff6b6b, 0xffffff, 0xffc94a, 0xf28fd3, 0x9b8cff];
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r = k ? .55 : 0;
+    const f = new THREE.Mesh(new THREE.IcosahedronGeometry(.2, 0), mat(cores[(k + zona) % 5], { flatShading: true })); f.position.set(x + Math.sin(a) * r, .45, z + Math.cos(a) * r);
+    f.scale.setScalar(.01); f.castShadow = true; scene.add(f); flores.push({ m: f, zona, d: Math.random() * .5 }); }
+}
+// --- ZONA 1: parquinho de chão colorido, arcos em forma de casinha e torre com escorregador
+function parquinho() {
+  const z = ZONAS[1];
+  const piso = texCanvas(512, 512, (g, w, h) => { const c = ['#ff7eb6', '#7ad3ff', '#ffd84a', '#9b8cff', '#6ee7a8', '#ff9b57'];
+    g.fillStyle = '#8fd8ff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { g.fillStyle = c[i % 6]; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 30 + Math.random() * 70, 0, 7); g.fill(); }
+    for (let i = 0; i < 8; i++) { g.fillStyle = c[i % 6]; g.fillRect(200 + (i % 2) * 52, 40 + Math.floor(i / 2) * 56, 48, 50); g.fillStyle = '#fff'; g.font = '800 30px sans-serif'; g.fillText(i + 1, 214 + (i % 2) * 52, 76 + Math.floor(i / 2) * 56); } });
+  const ch = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40).rotateX(-Math.PI / 2), matZ(0xffffff, 1, { map: piso, roughness: .6 })); ch.position.set(z.x, .03, z.z); ch.receiveShadow = true; scene.add(ch);
+  ['#e23b2e', '#ff9b2e', '#f2c200', '#2e9e4a', '#1e6fd9', '#8a4fd9'].forEach((c, i) => {
+    const g = new THREE.Group(), s = 1 - i * .1, m = matZ(c, 1, { roughness: .4 });
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.13, 2 * s, .13), m); p.position.set(sx * 1.1 * s, s, 0); g.add(p);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(.13, 1.6 * s, .13), m); t.position.set(sx * .55 * s, 2 * s + .5 * s, 0); t.rotation.z = -sx * .9; g.add(t); }
+    g.rotation.y = Math.PI / 2; add(g, z.x + 3.4, 0, z.z - 1.2);
+  });
+  obst.push({ x: z.x + 3.4, z: z.z - 2.3, r: .3 }, { x: z.x + 3.4, z: z.z - .1, r: .3 });
+  const t = new THREE.Group(), md = matZ(0xa0673a, 1);
+  for (const [x, w] of [[-.9, -.9], [.9, -.9], [-.9, .9], [.9, .9]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.16, 3, .16), md); p.position.set(x, 1.5, w); t.add(p); }
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(2.1, .18, 2.1), md); pl.position.y = 1.5; t.add(pl);
+  const te = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.1, 4), matZ(0xe23b2e, 1)); te.rotation.y = Math.PI / 4; te.position.y = 3.5; t.add(te);
+  const es = new THREE.Mesh(new THREE.BoxGeometry(.8, .07, 3.2), matZ(0xf2c200, 1)); es.position.set(0, .8, 2.4); es.rotation.x = .5; t.add(es);
+  t.rotation.y = -Math.PI / 2; add(t, z.x + 1, 0, z.z + 1.8); // sem obstáculo: a torre e o escorregador são "chão alto" (veja alturaChao)
+}
+// --- ZONA 2: fonte (a água liga quando a área fica limpa) e arquibancadas
+let agua = null, jato = null;
+function fonte() {
+  const z = ZONAS[2];
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.2, .5, 32), matZ(0xd9d4ca, 2)); add(b, z.x, .25, z.z); obst.push({ x: z.x, z: z.z, r: 2.3 });
+  agua = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, .05, 32), new THREE.MeshStandardMaterial({ color: 0x5ec4f0, roughness: .1, transparent: true, opacity: 0 })); agua.position.set(z.x, .3, z.z); scene.add(agua);
+  jato = new THREE.Mesh(new THREE.CylinderGeometry(.07, .24, 2, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0, roughness: .1 })); jato.position.set(z.x, 1.3, z.z); scene.add(jato);
+  for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(12 - i * 2, .5, 1.4), matZ(0xc8c3b8, 2)); add(d, z.x, .25 + i * .5, z.z - 3.6 - i * 1.4);
+    const gr = new THREE.Mesh(new THREE.BoxGeometry(12 - i * 2, .1, .9), matZ(0x4f9b3c, 2)); add(gr, z.x, .55 + i * .5, z.z - 3.9 - i * 1.4); }
+  // a arquibancada também é chão alto: dá para subir degrau por degrau
+}
+// --- ZONA 3: mesas de jogos com tabuleiro
+function mesas() {
+  const z = ZONAS[3];
+  for (const [dx, dz] of [[-1.6, -1.8], [1.4, -1.2], [-.8, 1.9]]) {
+    const g = new THREE.Group(), conc = matZ(0xd9d9d4, 3);
+    const pe = new THREE.Mesh(new THREE.CylinderGeometry(.18, .25, .75, 10), conc); pe.position.y = .37;
+    const tp = new THREE.Mesh(new THREE.BoxGeometry(1.1, .1, 1.1), conc); tp.position.y = .78;
+    const tab = new THREE.Mesh(new THREE.PlaneGeometry(.7, .7).rotateX(-Math.PI / 2), matZ(0xffffff, 3, { map: texCanvas(64, 64, c => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? '#333' : '#eee'; c.fillRect(i * 8, j * 8, 8, 8); } }) }));
+    tab.position.y = .84; g.add(pe, tp, tab);
+    for (const [a, b] of [[0, .9], [0, -.9], [.9, 0], [-.9, 0]]) { const bq = new THREE.Mesh(new THREE.CylinderGeometry(.2, .23, .42, 10), conc); bq.position.set(a, .21, b); g.add(bq); }
+    add(g, z.x + dx, 0, z.z + dz); obst.push({ x: z.x + dx, z: z.z + dz, r: 1.1 });
+  }
+  araucaria(z.x - 3.2, z.z + 3.6, 1); araucaria(z.x - 3.4, z.z - 3.8, .9);
+}
+parquinho(); fonte(); mesas();
+ZONAS.forEach((z, i) => canteiro(z.x + (i % 2 ? 0 : -3.4), z.z + (i % 2 ? (i === 1 ? -3.6 : 3.6) : (i === 0 ? -1.3 : 2.4)), i));
+
+// --- ECOPONTO no centro: 4 lixeiras e a composteira
+const lixeiras = [];
+{
+  const base = new THREE.Mesh(new THREE.BoxGeometry(8.2, .16, 2), mat(0x9aa1a6)); add(base, 0, .08, 0);
+  const placa = new THREE.Mesh(new THREE.PlaneGeometry(3, .62), new THREE.MeshBasicMaterial({ map: texCanvas(512, 106, (g, w, h) => {
+    g.fillStyle = '#2e7d4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 64px "Baloo 2",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ECOPONTO', w / 2, h / 2 + 4); }) }));
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.4), mat(0x333333)); add(poste, 0, 1.2, -.7); add(placa, 0, 2.55, -.68); placa.castShadow = false;
+  TIPOS.forEach((t, i) => {
+    const g = new THREE.Group(), comp = i === 4;
+    const corpo = comp ? new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 1.05), mat(0x8a5a2b)) : new THREE.Mesh(new THREE.CylinderGeometry(.6, .5, 1.3, 20), mat(t.cor, { roughness: .45 }));
+    corpo.position.y = comp ? .53 : .65;
+    const tampa = comp ? new THREE.Mesh(new THREE.BoxGeometry(1.25, .12, 1.15), mat(0x6b4426)) : new THREE.Mesh(new THREE.CylinderGeometry(.66, .66, .12, 20), mat(new THREE.Color(t.cor).multiplyScalar(.7)));
+    tampa.position.y = comp ? 1.11 : 1.36;
+    const rot = new THREE.Mesh(new THREE.PlaneGeometry(1, .3), new THREE.MeshBasicMaterial({ transparent: true, map: texCanvas(256, 76, (c, w, h) => {
+      c.fillStyle = '#fff'; c.font = `800 ${comp ? 40 : 48}px "Baloo 2",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(comp ? 'COMPOSTEIRA' : t.nome.toUpperCase(), w / 2, h / 2 + 3); }) }));
+    rot.position.set(0, comp ? .65 : .8, comp ? .54 : .62);
+    g.add(corpo, tampa, rot);
+    const x = -3.2 + i * 1.6; add(g, x, .16, 0); lixeiras.push({ tipo: i, x, z: 0, g }); obst.push({ x, z: 0, r: .68 });
+  });
+}
+
+/* ================= TAREFAS: SUJEIRA, LIXO, PLANTAS ================= */
+function modeloItem(tipo) {
+  const g = new THREE.Group(), cx = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+  if (tipo === 0) {        // papel: jornal dobrado ou caixa de papelão
+    if (Math.random() < .5) { for (let i = 0; i < 3; i++) { const f = cx(.42, .035, .32, 0xf3efe2); f.position.y = i * .04; f.rotation.y = i * .2; g.add(f); } const fi = cx(.44, .045, .05, 0x1e6fd9); fi.position.y = .05; g.add(fi); }
+    else { g.add(cx(.34, .26, .3, 0xc69c6d)); const fi = cx(.35, .03, .08, 0xa77b4f); fi.position.y = .13; g.add(fi); }
+  } else if (tipo === 1) { // garrafa PET
+    const m = mat(0xcfe9fb, { transparent: true, opacity: .85, roughness: .15 });
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .36, 14), m);
+    const gl = new THREE.Mesh(new THREE.CylinderGeometry(.04, .1, .12, 14), m); gl.position.y = .24;
+    const tp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .05, 12), mat(0xe23b2e)); tp.position.y = .32;
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(.103, .103, .1, 14), mat(0xe23b2e)); g.add(c, gl, tp, r);
+  } else if (tipo === 2) { // latinha
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .26, 16), mat(0xd7dbe0, { metalness: .8, roughness: .3 }));
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(.092, .092, .12, 16), mat(0xf2c200, { metalness: .4, roughness: .4 })); g.add(c, r);
+  } else if (tipo === 3) { // pote de vidro
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.12, .11, .28, 16), mat(0x5fcf86, { transparent: true, opacity: .75, roughness: .05 }));
+    const tp = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .05, 16), mat(0x2e9e4a)); tp.position.y = .16; g.add(c, tp);
+  } else if (tipo === 4) { // orgânico: casca de banana ou maçã mordida
+    if (Math.random() < .5) { const b = new THREE.Mesh(new THREE.TorusGeometry(.16, .045, 8, 16, 2.2), mat(0xf0d040)); b.rotation.z = .6; g.add(b);
+      const p = new THREE.Mesh(new THREE.ConeGeometry(.03, .06, 6), mat(0x5a3a1a)); p.position.set(.16, .03, 0); g.add(p); }
+    else { const a = new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 10), mat(0xc0392b)); const mor = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), mat(0xf5e6c4)); mor.position.set(.1, 0, .03); g.add(a, mor);
+      const cab = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .07), mat(0x5a3a1a)); cab.position.y = .14; g.add(cab); }
+  } else {                 // pinha dourada (bônus)
+    const p = new THREE.Mesh(new THREE.ConeGeometry(.15, .36, 8, 4), mat(0xffc21a, { metalness: .7, roughness: .25, emissive: 0x6a4a00, emissiveIntensity: .6, flatShading: true }));
+    p.rotation.x = Math.PI; g.add(p);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+const tarefas = [];   // { tipo: 'varrer'|'lixo'|'regar', zona, x, z, prog, obj, ... }
+const folhaTex = texCanvas(128, 128, (g, w, h) => {
+  const c = ['#7a5a2b', '#9a6b2f', '#5e4a2a', '#b07a35', '#6b5a3a'];
+  for (let i = 0; i < 26; i++) { g.save(); g.translate(20 + Math.random() * 88, 20 + Math.random() * 88); g.rotate(Math.random() * 6);
+    g.fillStyle = c[i % 5]; g.beginPath(); g.ellipse(0, 0, 9 + Math.random() * 6, 4 + Math.random() * 3, 0, 0, 7); g.fill(); g.restore(); }
+  g.fillStyle = 'rgba(90,70,40,.25)'; for (let i = 0; i < 60; i++) g.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+});
+// mapa de alcance: só aceita tarefa onde o personagem consegue chegar andando (evita tarefas atrás da arquibancada)
+const CEL = .3, NC = Math.ceil(LIMITE * 2 / CEL) + 1; let alcance = null;
+const celula = (x, z) => [Math.round((x + LIMITE) / CEL), Math.round((z + LIMITE) / CEL)];
+function construirMapa() {
+  const pode = (x, z) => Math.hypot(x, z) < LIMITE && obst.every(o => o.planta || Math.hypot(o.x - x, o.z - z) > o.r + .3);
+  alcance = new Uint8Array(NC * NC); const fila = [celula(0, 3.2)]; alcance[fila[0][0] * NC + fila[0][1]] = 1;
+  while (fila.length) { const [i, j] = fila.pop();
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= NC || b >= NC || alcance[a * NC + b]) continue;
+      if (pode(a * CEL - LIMITE, b * CEL - LIMITE)) { alcance[a * NC + b] = 1; fila.push([a, b]); } } }
+}
+function alcancavel(x, z) { const [i, j] = celula(x, z), r = Math.ceil(1 / CEL);
+  for (let a = i - r; a <= i + r; a++) for (let b = j - r; b <= j + r; b++) if (a >= 0 && b >= 0 && a < NC && b < NC && alcance[a * NC + b] && Math.hypot((a - i) * CEL, (b - j) * CEL) < 1) return true; return false; }
+// ===== CHÃO ALTO: lugares onde o personagem pode subir (torre do parquinho, escorregador, arquibancada)
+function alturaChao(x, z) {
+  let h = 0;
+  const tx = ZONAS[1].x + 1, tz = ZONAS[1].z + 1.8;
+  if (Math.abs(x - tx) <= 1.05 && Math.abs(z - tz) <= 1.05) h = Math.max(h, 1.6);          // plataforma da torre
+  const xT = tx - 1.0, xB = tx - 3.8;                                                         // escorregador = rampa
+  if (x <= xT && x >= xB && Math.abs(z - tz) <= .42) h = Math.max(h, 1.6 + (0.06 - 1.6) * (xT - x) / (xT - xB));
+  for (let i = 0; i < 3; i++) { const zc = ZONAS[2].z - 3.6 - i * 1.4, lx = (12 - i * 2) / 2;   // degraus da arquibancada
+    if (Math.abs(x - ZONAS[2].x) <= lx && z <= zc + .7 && z >= zc - .7) h = Math.max(h, .5 + i * .5 + (z <= zc + .15 && z >= zc - .75 ? .1 : 0)); }   // +.1 onde tem a faixa de grama
+  return h;
+}
+function livre(x, z, folga) { if (alturaChao(x, z) > .02 || alturaChao(x + .6, z) > .02 || alturaChao(x - .6, z) > .02 || alturaChao(x, z + .6) > .02 || alturaChao(x, z - .6) > .02) return false; return !(z < ZONAS[2].z - 3 && Math.abs(x) < 6.8) && Math.hypot(x, z) < LIMITE - .8 && obst.every(o => Math.hypot(o.x - x, o.z - z) > o.r + folga) && Math.abs(z) > 1.6 + folga * .5; }
+function pontoNaZona(zn, folga = .7) {
+  for (const esp of [1.2, .95, .7]) for (let k = 0; k < 300; k++) { const a = Math.random() * Math.PI * 2, r = .8 + Math.random() * (zn.i === 2 ? 5.6 : 4.2), x = zn.x + Math.sin(a) * r, z = zn.z + Math.cos(a) * r;
+    if (livre(x, z, folga) && alcancavel(x, z) && tarefas.every(t => Math.hypot(t.x - x, t.z - z) > esp)) return [x, z]; }
+  return [zn.x + (Math.random() - .5) * 2, zn.z + Math.sign(-zn.z || 1) * 1.5];
+}
+const COR_T = { varrer: 0xffd23f, lixo: 0x4fd1ff, regar: 0xff7ad9 }, matAnel = {}, matSetaT = {};
+const geoAnel = new THREE.RingGeometry(.52, .7, 36).rotateX(-Math.PI / 2), geoAnelIn = new THREE.CircleGeometry(.5, 28).rotateX(-Math.PI / 2), geoSetaT = new THREE.ConeGeometry(.17, .36, 4).rotateX(Math.PI);
+function marcaTarefa(t) {
+  const c = COR_T[t.tipo];
+  matAnel[t.tipo] = matAnel[t.tipo] || new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide });
+  matSetaT[t.tipo] = matSetaT[t.tipo] || new THREE.MeshBasicMaterial({ color: c });
+  const g = new THREE.Group();
+  const st = new THREE.Mesh(geoSetaT, matSetaT[t.tipo]); st.position.y = 1.3; st.name = 'seta'; st.scale.setScalar(1.3);
+  g.add(st); g.position.set(t.x, alturaChao(t.x, t.z), t.z); scene.add(g); t.anel = g;
+}
+function criarTarefas() {
+  tarefas.forEach(t => { if (t.obj) scene.remove(t.obj); if (t.anel) scene.remove(t.anel); });
+  tarefas.length = 0; for (let i = obst.length - 1; i >= 0; i--) if (obst[i].planta) obst.splice(i, 1);
+  if (!alcance) construirMapa();
+  for (const zn of ZONAS) {
+    zn.feito = 0; zn.limpeza = 0; zn.mostrada = 0; zn.completa = false;
+    // sujeira: manchas de folhas e poeira
+    for (let k = 0; k < 4; k++) { const [x, z] = pontoNaZona(zn, .3);
+      const m = new THREE.Mesh(new THREE.CircleGeometry(.7 + Math.random() * .3, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: folhaTex, transparent: true, depthWrite: false, roughness: 1 }));
+      m.position.set(x, .035 + k * .002, z); m.rotation.y = Math.random() * 6; m.receiveShadow = true; scene.add(m);
+      tarefas.push({ tipo: 'varrer', zona: zn.i, x, z, prog: 0, obj: m }); }
+    // lixo jogado (um de cada material e um orgânico, em ordem diferente por zona)
+    const tiposLixo = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, 4);
+    for (const tp of tiposLixo) { const [x, z] = pontoNaZona(zn, .5);
+      const m = modeloItem(tp); m.scale.setScalar(1.5); m.position.set(x, .05, z); m.rotation.set(Math.random() < .5 ? Math.PI / 2 : 0, Math.random() * 6, 0); scene.add(m);
+      tarefas.push({ tipo: 'lixo', zona: zn.i, x, z, prog: 0, obj: m, lixo: tp }); }
+    // plantas murchas para regar
+    for (let k = 0; k < 2; k++) { const [x, z] = pontoNaZona(zn, .6);
+      const g = new THREE.Group(), vaso = new THREE.Mesh(new THREE.CylinderGeometry(.28, .22, .4, 14), mat(0xb5652e)); vaso.position.y = .2;
+      const caule = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .5, 6), mat(0x5a7a3a)); caule.position.y = .55; caule.rotation.z = .9; caule.name = 'caule';
+      const flor = new THREE.Mesh(new THREE.IcosahedronGeometry(.16, 0), mat(0x8a7a6a, { flatShading: true })); flor.position.set(.22, .62, 0); flor.name = 'flor';
+      g.add(vaso, caule, flor); add(g, x, 0, z); obst.push({ x, z, r: .32, planta: true });
+      tarefas.push({ tipo: 'regar', zona: zn.i, x, z, prog: 0, obj: g, cor: [0xff6b9a, 0xffc94a, 0x9b8cff, 0xff8a3d][(zn.i + k) % 4] }); }
+    zn.total = tarefas.filter(t => t.zona === zn.i).length;
+    tarefas.filter(t => t.zona === zn.i).forEach(marcaTarefa);
+  }
+}
+
+/* ================= FERRAMENTAS NA MÃO ================= */
+const ferramentas = {};
+const ferr = new THREE.Group(); // fica preso ao corpo do personagem
+{
+  const cabo = (h, c = 0x9a6b3f) => new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, h, 8), mat(c));
+  // vassoura
+  // vassoura: origem (0,0,0) = ponta das cerdas no chão; o cabo sobe pelo eixo y
+  const v = new THREE.Group(); const c1 = cabo(1.05); c1.position.y = .3 + .525;
+  const cer = new THREE.Mesh(new THREE.ConeGeometry(.17, .34, 14, 1, true), mat(0xc8913f, { side: THREE.DoubleSide })); cer.position.y = .17;
+  const am = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .05, 10), mat(0x7a3a1a)); am.position.y = .33;
+  v.add(c1, cer, am); ferramentas.varrer = v;
+  // regador
+  const r = new THREE.Group(); const tq = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .26, 16), mat(0x1e7fb0, { metalness: .3, roughness: .4 }));
+  const bico = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .34, 8), tq.material); bico.position.set(0, .06, .22); bico.rotation.x = 1.0;
+  const alca = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 6, 16, Math.PI), tq.material); alca.position.y = .12; alca.rotation.y = Math.PI / 2; r.add(tq, bico, alca); ferramentas.regar = r;
+  for (const k in ferramentas) { ferramentas[k].visible = false; ferramentas[k].traverse(o => { if (o.isMesh) o.castShadow = true; }); ferr.add(ferramentas[k]); }
+}
+let ferrAtual = null, carregando = null;   // ferrAtual: ferramenta escolhida pelo jogador; carregando: lixo nas mãos
+function mostrarFerramenta(k) {
+  ferrAtual = k;
+  for (const n in ferramentas) ferramentas[n].visible = n === k;
+  $('fVassoura').setAttribute('aria-pressed', k === 'varrer'); $('fRegador').setAttribute('aria-pressed', k === 'regar');
+  $('fVassoura').disabled = $('fRegador').disabled = !!carregando;
+  $('ferrNome').textContent = carregando ? `Levando ${TIPOS[carregando.lixo].nome}` : ({ varrer: 'Vassoura', regar: 'Regador' })[k] || 'Mãos livres';
+}
+// botões da esquerda: clicar mostra/guarda a ferramenta (não dá com lixo nas mãos)
+function alternar(k) {
+  if (estado !== 'jogando') return;
+  if (carregando) { toast('Primeiro leve o lixo ao ecoponto!', 1.6); return; }
+  mostrarFerramenta(ferrAtual === k ? null : k); som(ferrAtual ? 520 : 380, .06);
+}
+$('fVassoura').addEventListener('click', e => { e.stopPropagation(); alternar('varrer'); });
+$('fRegador').addEventListener('click', e => { e.stopPropagation(); alternar('regar'); });
+
+/* ================= PERSONAGEM: ESQUELETO PROCEDURAL ================= */
+// Ossos: 0 raiz, 1 quadril, 2 coluna, 3 cabeça, 4/5 coxa e canela esq., 6/7 coxa e canela dir.,
+// 8/9 braço e antebraço esq., 10/11 braço e antebraço dir.
+const ESCALA = 1.25;
+const P = { quadril: .26, coxaY: .22, coxaX: .08, joelhoY: .11 };
+const ossos = {};
+const player = new THREE.Group(); scene.add(player);   // posição e direção no mundo
+const corpo = new THREE.Group(); player.add(corpo);     // pulos, squash e stretch
+const sombra = new THREE.Mesh(new THREE.CircleGeometry(.42, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false }));
+sombra.position.y = .035; sombra.renderOrder = 1; player.add(sombra);
+let malha = null;
+const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const suave = (a, b, v) => { const t = THREE.MathUtils.clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+function montar(d, textura) {
+  // A malha já vem preparada: braços relaxados ao lado do corpo,
+  // cabeça rígida e os pesos de cada vértice para os ossos (si = qual osso, sw = quanto)
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(b64(d.pos, Float32Array), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(b64(d.nor, Int8Array), 3, true));
+  geo.setAttribute('uv', new THREE.BufferAttribute(b64(d.uv, Float32Array), 2));
+  geo.setIndex(new THREE.BufferAttribute(b64(d.idx, d.idx32 ? Uint32Array : Uint16Array), 1));
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(b64(d.si, Uint8Array), 4));
+  geo.setAttribute('skinWeight', new THREE.BufferAttribute(b64(d.sw, Uint8Array), 4, true));
+  const n0 = geo.attributes.position.count;
+  const O = d.ossos, cE = O.cotoveloE, cD = O.cotoveloD, sh = O.ombro;
+  Object.assign(P, { quadril: O.quadril, coxaY: O.coxaY, coxaX: O.coxaX, joelhoY: O.joelhoY });
+  // cria os ossos nas posições medidas no modelo
+  const osso = (nome, pai, x, y, z) => { const b = new THREE.Bone(); b.name = nome; ossos[nome] = b; b.userData.mundo = new THREE.Vector3(x, y, z);
+    if (pai) { const pm = ossos[pai].userData.mundo; b.position.set(x - pm.x, y - pm.y, z - pm.z); ossos[pai].add(b); } else b.position.set(x, y, z); return b; };
+  osso('raiz', null, 0, 0, 0); osso('quadril', 'raiz', 0, O.quadril, 0); osso('coluna', 'quadril', 0, O.coluna, 0); osso('cabeca', 'coluna', 0, O.pescoco, 0);
+  osso('coxaE', 'quadril', -P.coxaX, P.coxaY, 0); osso('canelaE', 'coxaE', -P.coxaX, P.joelhoY, 0);
+  osso('coxaD', 'quadril', P.coxaX, P.coxaY, 0); osso('canelaD', 'coxaD', P.coxaX, P.joelhoY, 0);
+  osso('bracoE', 'coluna', -sh[0], sh[1], sh[2]); osso('anteE', 'bracoE', cE[0], cE[1], cE[2]);
+  osso('bracoD', 'coluna', sh[0], sh[1], sh[2]); osso('anteD', 'bracoD', cD[0], cD[1], cD[2]);
+  const lista = ['raiz', 'quadril', 'coluna', 'cabeca', 'coxaE', 'canelaE', 'coxaD', 'canelaD', 'bracoE', 'anteE', 'bracoD', 'anteD'].map(k => ossos[k]);
+  textura.flipY = false; textura.colorSpace = THREE.SRGBColorSpace; textura.anisotropy = 8;
+  let matl = new THREE.MeshStandardMaterial({ map: textura, roughness: .75, side: THREE.DoubleSide });
+  if (location.hash === '#pesos') { const si2 = geo.attributes.skinIndex.array, sw2 = geo.attributes.skinWeight.array, c = new Float32Array(n0 * 3);
+    for (let i = 0; i < n0; i++) { let a = 0; for (let k = 0; k < 4; k++) if (si2[i*4+k] >= 8) a += sw2[i*4+k] / 255; c[i*3] = a; c[i*3+1] = .3; c[i*3+2] = 1 - a; }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); matl = new THREE.MeshStandardMaterial({ vertexColors: true }); }
+  malha = new THREE.SkinnedMesh(geo, matl);
+  malha.add(ossos.raiz); malha.bind(new THREE.Skeleton(lista));
+  malha.castShadow = malha.receiveShadow = true; malha.frustumCulled = false;
+  malha.scale.setScalar(ESCALA); corpo.add(malha);
+  // cápsula invisível para detectar o clique no personagem
+  const cap = new THREE.Mesh(new THREE.CapsuleGeometry(.36, .7, 4, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  cap.position.y = .7; cap.name = 'alvoClique'; player.add(cap);
+}
+
+/* ================= POSE: valores atuais que perseguem um alvo ================= */
+// Cada articulação tem um valor que se move suavemente até o alvo calculado no quadro.
+const J = {}; const juntas = ['qX', 'qY', 'qZ', 'qAlt', 'cX', 'cY', 'cZ', 'kX', 'kY', 'kZ',
+  'coxaE', 'coxaD', 'canE', 'canD', 'brEz', 'brDz', 'brEx', 'brDx', 'antE', 'antD', 'antEz', 'antDz', 'sqY'];
+juntas.forEach(k => J[k] = 0); J.sqY = 1;
+const alvo = { ...J };
+function persegue(dt, k) { const f = 1 - Math.exp(-k * dt); for (const j of juntas) J[j] += (alvo[j] - J[j]) * f; }
+function aplicarPose() {
+  if (!malha) return;
+  const o = ossos;
+  o.quadril.position.y = P.quadril + J.qAlt; o.quadril.rotation.set(J.qX, J.qY, J.qZ);
+  o.coluna.rotation.set(J.cX, J.cY, J.cZ);
+  o.cabeca.rotation.set(J.kX, J.kY, J.kZ);
+  o.coxaE.rotation.set(J.coxaE, 0, 0); o.coxaD.rotation.set(J.coxaD, 0, 0);
+  o.canelaE.rotation.set(J.canE, 0, 0); o.canelaD.rotation.set(J.canD, 0, 0);
+  // braço: primeiro baixa da pose T (Z) e depois balança para frente/trás (X)
+  o.bracoE.rotation.set(J.brEx, 0, J.brEz); o.bracoD.rotation.set(J.brDx, 0, -J.brDz);
+  o.anteE.rotation.set(-J.antE, 0, J.antEz); o.anteD.rotation.set(-J.antD, 0, -J.antDz);
+  corpo.scale.set(1 / Math.sqrt(J.sqY), J.sqY, 1 / Math.sqrt(J.sqY));
+}
+
+
+
+/* ================= SEGUNDO PERSONAGEM ================= */
+// alturas na mesma proporção da imagem da família junta
+const ELENCO = {
+  tuninho:  { nome: 'Tuninho',       alt: 1.2 },
+  pinhaldo: { nome: 'Seu Pinhaldo',  alt: 2.02 },
+  dona:     { nome: 'Dona Pinhália', alt: 1.63 },
+  adol:     { nome: 'Adolescente',   alt: 1.69 },
+  vo:       { nome: 'Vô Pinhoto',    alt: 1.4 }
+};
+const ORDEM = Object.keys(ELENCO).filter(k => k !== 'vo');   // o Vô Pinhoto é velhinho: só passeia pela praça
+/* ================= PERSONAGENS DO BLENDER (esqueleto e animações prontos) ================= */
+// Os dois personagens usam o mesmo esqueleto: idle, walk, jump e, quando existe, wave.
+let personagem = 'tuninho';
+try { personagem = localStorage.getItem('tuninhoPersonagem') || 'tuninho'; } catch (e) {}
+if (!ORDEM.includes(personagem)) personagem = 'tuninho';   // escolha antiga que saiu da lista
+const chars = {};
+function montarGLB(nome, gltf, textura, escala) {
+  if (textura) { textura.flipY = false; textura.colorSpace = THREE.SRGBColorSpace; textura.anisotropy = 8; }
+  const c = { cena: gltf.scene, mixer: null, acoes: {}, ossos: {}, seg: 1 };
+  c.cena.scale.setScalar(escala);
+  c.cena.traverse(o => {
+    if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { if (textura && m.userData && m.userData.temTextura) { m.map = textura; m.needsUpdate = true; } });
+      o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }
+    if (o.isBone) c.ossos[o.name] = o; });
+  c.rest = {}; for (const k in c.ossos) c.rest[k] = c.ossos[k].quaternion.clone();   // pose de repouso: o figurante volta a ela a cada quadro
+  c.mixer = new THREE.AnimationMixer(c.cena);
+  for (const cl of gltf.animations) { const a = c.mixer.clipAction(cl); a.play(); a.setEffectiveWeight(0); c.acoes[cl.name] = a; }
+  if (c.acoes.jump) c.acoes.jump.timeScale = 0;
+  if (c.acoes.wave) c.acoes.wave.setLoop(THREE.LoopRepeat);
+  corpo.add(c.cena); chars[nome] = c;
+}
+function trocarPersonagem(passo) { if (!carregado) return; escolherPersonagem(ORDEM[(ORDEM.indexOf(personagem) + passo + ORDEM.length) % ORDEM.length]); }
+$('bAnt').addEventListener('click', () => trocarPersonagem(-1));
+$('bProx').addEventListener('click', () => trocarPersonagem(1));
+addEventListener('keydown', e => { if (selecionando() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); trocarPersonagem(e.key === 'ArrowLeft' ? -1 : 1); } });
+// tela de escolha: antes de começar e depois do fim
+function selecionando() { return carregado && !$('ov').hidden && (estado === 'pronto' || estado === 'fim'); }
+let modoSel = false;
+function atualizarSelecao(dt) {
+  const sel = selecionando(), c = chars[personagem];
+  if (sel !== modoSel) {
+    modoSel = sel; $('ov').classList.toggle('sel', sel); frame.classList.toggle('sel', sel);
+    if (sel) { player.position.set(0, 0, 3.2); altura = 0; corpo.position.y = 0; sombra.position.y = .035; rumo = 0; player.rotation.y = 0; vel.set(0, 0, 0); camYaw = camYawAlvo = 0; }
+    else for (const k in chars) chars[k].cena.rotation.y = 0;
+  }
+  for (const k in figs) figs[k].grupo.visible = !sel && k !== personagem;
+  cao.visible = !sel || personagem === 'tuninho';
+  if (sel) for (const t of tarefas) if (t.anel) t.anel.visible = false;   // sem as setinhas na frente
+  if (sel && c) c.cena.rotation.y += dt * .9;
+}
+// gira um osso em torno de um eixo do MUNDO, por cima da animação
+const _q = new THREE.Quaternion(), _pw = new THREE.Quaternion(), _r = new THREE.Quaternion();
+function girarMundo(osso, eixo, ang) {
+  if (!osso || !ang) return;
+  osso.parent.getWorldQuaternion(_pw); _r.setFromAxisAngle(eixo, ang);
+  _q.copy(_pw).invert().multiply(_r).multiply(_pw); osso.quaternion.premultiply(_q); osso.updateMatrixWorld(true);
+}
+const eixoX = new THREE.Vector3(), eixoZ = new THREE.Vector3(), eixoY = new THREE.Vector3(0, 1, 0);
+// segura: 0 = braços livres (animação pura), 1 = segurando algo na frente do peito
+function poseGLB(dt, mov, rapidez, segura, extraBraco = 0, giroTronco = 0, inclTronco = 0) {
+  const c = chars[personagem]; if (!c) return;
+  const a = c.acoes, ar = !noChao;
+  const festa = acaoAtual === 'festa' ? Math.sin(Math.min(1, acaoT / 1.6) * Math.PI) : 0;
+  const acena = festa && a.wave ? festa : 0;
+  a.idle && a.idle.setEffectiveWeight((ar ? 0 : 1 - mov) * (1 - acena));
+  a.walk && (a.walk.setEffectiveWeight((ar ? 0 : mov) * (1 - acena)), a.walk.timeScale = Math.max(.7, rapidez / 2.2));
+  a.wave && a.wave.setEffectiveWeight(acena);
+  if (a.jump) { a.jump.setEffectiveWeight(ar || agacha > 0 ? 1 - acena : 0);
+    const d = a.jump.getClip().duration; a.jump.time = agacha > 0 ? d * .25 : d * THREE.MathUtils.clamp(.42 + (4.3 - vy) / 8.6 * .3, .42, .72); }
+  c.mixer.update(dt); c.cena.updateMatrixWorld(true);
+  eixoX.set(1, 0, 0).applyQuaternion(player.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(player.quaternion);
+  c.seg += ((segura ? (ar ? .6 : 1) : 0) * (1 - acena) - c.seg) * Math.min(1, dt * 8);
+  const o = c.ossos, sg = c.seg;
+  const ergue = !a.wave ? festa * 2 : 0;
+  girarMundo(o.upper_armL, eixoX, -(.85 + extraBraco) * sg - ergue); girarMundo(o.upper_armR, eixoX, -(.85 + extraBraco) * sg - ergue);
+  girarMundo(o.upper_armL, eixoZ, -.18 * sg); girarMundo(o.upper_armR, eixoZ, .18 * sg);
+  girarMundo(o.forearmL, eixoX, -.5 * sg); girarMundo(o.forearmR, eixoX, -.5 * sg);
+  if (giroTronco) girarMundo(o.spine, eixoY, giroTronco);
+  if (inclTronco) girarMundo(o.spine, eixoX, inclTronco);
+  if (acaoAtual === 'erro') { const k = Math.max(0, Math.min(1, acaoT / .1, (.9 - acaoT) / .2)); girarMundo(o.head, eixoY, Math.sin(acaoT * 22) * .35 * k); }
+  if (acaoAtual) { acaoT += dt; if (acaoT > (acaoAtual === 'festa' ? 1.6 : .9)) acaoAtual = null; }
+  if (acaoAtual === 'festa' && acaoT < .05 && noChao) pular(.6);
+}
+
+scene.add(ferr);
+// Poses por cima da animação (girando ossos em eixos do mundo):
+//  varrer  = como no desenho: mão direita alta no peito, esquerda mais baixa, vassoura na diagonal
+//  regar   = braço direito esticado para frente segurando o regador pela alça
+//  carrega = os dois braços para frente segurando o lixo
+function poseGLB2(dt, mov, rapidez, modo, kF, vaiVem) {
+  const c = chars[personagem]; if (!c) return;
+  const a = c.acoes, ar = !noChao;
+  const festa = acaoAtual === 'festa' ? Math.sin(Math.min(1, acaoT / 1.6) * Math.PI) : 0;
+  const acena = festa && a.wave && !modo ? festa : 0;
+  a.idle && a.idle.setEffectiveWeight((ar ? 0 : 1 - mov) * (1 - acena));
+  a.walk && (a.walk.setEffectiveWeight((ar ? 0 : mov) * (1 - acena)), a.walk.timeScale = Math.max(.7, rapidez / 2.2));
+  a.wave && a.wave.setEffectiveWeight(acena);
+  a.talk && a.talk.setEffectiveWeight(0);
+  if (a.jump) { a.jump.setEffectiveWeight(ar || agacha > 0 ? 1 - acena : 0);
+    const d = a.jump.getClip().duration; a.jump.time = agacha > 0 ? d * .25 : d * THREE.MathUtils.clamp(.42 + (4.3 - vy) / 8.6 * .3, .42, .72); }
+  c.mixer.update(dt); c.cena.updateMatrixWorld(true);
+  eixoX.set(1, 0, 0).applyQuaternion(player.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(player.quaternion);
+  c.w = c.w || { varrer: 0, regar: 0, carrega: 0 };
+  const f = Math.min(1, dt * 9);
+  for (const k in c.w) c.w[k] += ((modo === k ? 1 : 0) - c.w[k]) * f;
+  const o = c.ossos, wv = c.w.varrer, wr = c.w.regar, wc = c.w.carrega;
+  // tronco acompanha o vai e vem da vassoura / inclina para regar
+  if (wv > .01 && kF > .01) { girarMundo(o.spine, eixoY, vaiVem * .28 * kF * wv); girarMundo(o.spine, eixoX, .12 * kF * wv); }
+  if (wr > .01 && kF > .01) girarMundo(o.spine, eixoX, .12 * kF * wr);
+  // braço direito
+  girarMundo(o.upper_armR, eixoX, -.55 * wv - 1.15 * wr - .85 * wc);
+  girarMundo(o.upper_armR, eixoZ, .5 * wv + .08 * wr + .18 * wc);
+  girarMundo(o.forearmR, eixoX, -1.45 * wv - .15 * wr - .5 * wc);
+  // braço esquerdo
+  girarMundo(o.upper_armL, eixoX, -.35 * wv - .85 * wc);
+  girarMundo(o.upper_armL, eixoZ, -.08 * wv - .18 * wc);
+  girarMundo(o.forearmL, eixoX, -.55 * wv - .5 * wc);
+  if (acaoAtual === 'erro') { const k = Math.max(0, Math.min(1, acaoT / .1, (.9 - acaoT) / .2)); girarMundo(o.head, eixoY, Math.sin(acaoT * 22) * .35 * k); }
+  if (acaoAtual) { acaoT += dt; if (acaoT > (acaoAtual === 'festa' ? 1.6 : .9)) acaoAtual = null; }
+  if (acaoAtual === 'festa' && acaoT < .05 && noChao) pular(.6);
+}
+
+/* ================= ESTADO, HUD, AVISOS ================= */
+let avisoLixo = 0, carregado = false, estado = 'carregando', tempoJogo = 0, recorde = 0, usando = false, usandoBotao = false, alvoTarefa = null, toastT = 0;
+try { recorde = +localStorage.getItem('pracaLimpaRecorde') || 0; } catch (e) {}
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function toast(s, dur = 2) { const t = $('toast'); t.textContent = s; t.classList.add('on'); toastT = dur; }
+$('zonas').innerHTML = ZONAS.map(z => `<div class="zona" id="z${z.i}"><span>${z.nome}</span><em>0%</em><i><span></span></i></div>`).join('');
+function atualizarHUD() {
+  let f = 0, tot = 0;
+  for (const z of ZONAS) { const p = Math.round(z.feito / z.total * 100); f += z.feito; tot += z.total;
+    const el = $('z' + z.i); el.querySelector('em').textContent = p + '%'; el.querySelector('i span').style.width = p + '%'; el.classList.toggle('ok', z.completa); }
+  $('hTotal').textContent = Math.round(f / tot * 100) + '%';
+}
+const flocos = [];
+const geoPart = new THREE.BoxGeometry(.06, .06, .02), matPart = {};
+const matCor = c => matPart[c] || (matPart[c] = new THREE.MeshBasicMaterial({ color: c }));
+function particulas(pos, cor, n = 14, forca = 2.5, vida = .9) {
+  if (flocos.length > 400) return;
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(geoPart, matCor(Array.isArray(cor) ? cor[i % cor.length] : cor));
+    m.position.copy(pos); scene.add(m); flocos.push({ m, v: new THREE.Vector3((Math.random() - .5) * forca, forca * (.5 + Math.random() * .6), (Math.random() - .5) * forca), vida, max: vida }); }
+}
+
+/* ================= REGRAS ================= */
+function concluir(t) { caoE.festa = 1.4;
+  t.feito = true; const zn = ZONAS[t.zona]; zn.feito++; atualizarHUD();
+  if (zn.feito >= zn.total && !zn.completa) {
+    zn.completa = true; acao('festa'); toast(`${zn.nome} limpinho! A cor voltou.`, 2.6);
+    som(520, .15); setTimeout(() => som(660, .15), 140); setTimeout(() => som(880, .3), 280);
+    particulas(new THREE.Vector3(zn.x, 1.5, zn.z), [0xffcf3f, 0x6ee7a8, 0xff6b9a, 0x7ad3ff], 60, 5, 1.6);
+    atualizarHUD();
+    if (ZONAS.every(z => z.completa)) fimDeJogo();
+  }
+}
+function entregar(l) {
+  const t = carregando;
+  if (l.tipo === t.lixo) {
+    carregando = null; scene.remove(t.obj); mostrarFerramenta(null);
+    particulas(new THREE.Vector3(l.x, 1.5, l.z), TIPOS[l.tipo].cor, 16); som(600, .1); setTimeout(() => som(800, .12), 90);
+    l.g.userData.pulo = .35; toast(l.tipo === 4 ? 'Na composteira vira adubo!' : 'Certinho!', 1.2);
+    concluir(t);
+  } else if (!l.g.userData.aviso) {
+    l.g.userData.aviso = 1.4; som(170, .25, 'sawtooth', .06); acao('erro');
+    toast(t.lixo === 4 ? 'Casca de fruta vai na composteira!' : `${TIPOS[t.lixo].nome[0].toUpperCase() + TIPOS[t.lixo].nome.slice(1)} vai na lixeira ${TIPOS[t.lixo].lixeira}!`, 2.2);
+  }
+}
+const _v = new THREE.Vector3();
+function atualizarTarefas(dt) {
+  const p = player.position;
+  // escolhe a tarefa mais perto (na frente conta mais)
+  alvoTarefa = null; let melhor = 1.45;
+  if (!carregando && ferrAtual) for (const t of tarefas) {
+    if (t.feito || t.tipo !== ferrAtual) continue;
+    const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 1.6) continue;
+    const fr = Math.cos(Math.atan2(t.x - p.x, t.z - p.z) - rumo);   // 1 = bem na frente
+    const nota = d - fr * .3; if (nota < melhor) { melhor = nota; alvoTarefa = t; }
+  }
+  $('usar').textContent = alvoTarefa ? ({ varrer: 'Varrer', regar: 'Regar' })[alvoTarefa.tipo] : 'Pular';
+  // pegar lixo: basta passar por cima com as mãos livres
+  avisoLixo = Math.max(0, avisoLixo - dt);
+  if (!carregando) for (const t of tarefas) {
+    if (t.feito || t.tipo !== 'lixo' || altura > alturaChao(p.x, p.z) + .3) continue;
+    if (Math.hypot(t.x - p.x, t.z - p.z) < .8) {
+      if (ferrAtual) { if (!avisoLixo) { toast(`Guarde ${ferrAtual === 'varrer' ? 'a vassoura' : 'o regador'} para pegar o lixo.`, 1.8); avisoLixo = 3; } break; }
+      carregando = t; scene.remove(t.obj); scene.add(t.obj); t.obj.rotation.set(0, 0, 0); t.obj.scale.setScalar(1.3);
+      som(500, .08); mostrarFerramenta(null);
+      toast(t.lixo === 4 ? 'Casca de fruta: leve à composteira.' : `Leve o ${TIPOS[t.lixo].nome} à lixeira ${TIPOS[t.lixo].lixeira}.`, 1.8);
+      break;
+    }
+  }
+  const segura = (usando || usandoBotao) && alvoTarefa;
+  if (segura) {
+    const t = alvoTarefa;
+    {
+      t.prog = Math.min(1, t.prog + dt / (t.tipo === 'varrer' ? 1.1 : 1.4));
+      if (t.tipo === 'varrer') { const k = 1 - t.prog; t.obj.scale.setScalar(Math.max(.05, k)); t.obj.material.opacity = k;
+        if (Math.random() < dt * 14) particulas(_v.set(t.x, .15, t.z), [0x9a6b2f, 0xb07a35, 0xc9b38a], 2, 1.5, .6);
+        if (Math.random() < dt * 5) som(900 + Math.random() * 400, .05, 'triangle', .015); }
+      else { const caule = t.obj.getObjectByName('caule'), flor = t.obj.getObjectByName('flor');
+        caule.rotation.z = .9 * (1 - t.prog); flor.position.set(.22 * (1 - t.prog), .62 + .2 * t.prog, 0); flor.scale.setScalar(1 + t.prog * .8);
+        flor.material.color.lerpColors(new THREE.Color(0x8a7a6a), new THREE.Color(t.cor), t.prog);
+        if (Math.random() < dt * 20) { ferramentas.regar.getWorldPosition(_v); _v.y += .05; particulas(_v, 0x7ad3ff, 1, 1.2, .5); } }
+      if (t.prog >= 1) {
+        if (t.tipo === 'varrer') scene.remove(t.obj); else particulas(new THREE.Vector3(t.x, .8, t.z), t.cor, 18, 2);
+        som(t.tipo === 'varrer' ? 700 : 760, .12); concluir(t);
+      }
+    }
+  }
+  // entregar no ecoponto encostando na lixeira
+  if (carregando) for (const l of lixeiras) if (Math.hypot(l.x - p.x, l.z - p.z) < 1.15) entregar(l);
+  for (const l of lixeiras) { const u = l.g.userData; if (u.aviso) u.aviso = Math.max(0, u.aviso - dt); u.pulo = Math.max(0, (u.pulo || 0) - dt); l.g.position.y = .16 + Math.sin(u.pulo * 18) * u.pulo * .4; }
+  // tarefas de lixo no chão piscam de leve
+  for (const t of tarefas) if (t.tipo === 'lixo' && !t.feito && t !== carregando) t.obj.position.y = .05 + Math.max(0, Math.sin(tempoJogo * 3 + t.x)) * .06;
+  // setinha em cima de cada pista: pisca (intermitente) e balança; a da ferramenta na mão fica maior
+  const pisca = Math.sin(tempoJogo * 7) > -.25;
+  for (const t of tarefas) { if (!t.anel) continue; t.anel.visible = !t.feito && t !== carregando && pisca; if (!t.anel.visible) continue;
+    const dest = !carregando && (ferrAtual ? ferrAtual === t.tipo : t.tipo === 'lixo');
+    const st = t.anel.getObjectByName('seta'); st.position.y = 1.2 + Math.sin(tempoJogo * 3.2 + t.z) * .1; st.rotation.y += dt * 2; st.scale.setScalar(dest ? 1.5 : 1.15); }
+  // a cor volta aos poucos em cada zona e no geral
+  let total = 0;
+  for (const z of ZONAS) { z.limpeza = z.feito / z.total; z.mostrada += (z.limpeza - z.mostrada) * Math.min(1, dt * 2); total += z.mostrada / ZONAS.length; }
+  pintar(total);
+}
+function pintar(total) {
+  for (const c of coloridos) { const k = c.zona < 0 ? total : ZONAS[c.zona].mostrada, kk = k * k * (3 - 2 * k);
+    c.mat.color.lerpColors(c.suja, c.cor, kk); if (c.emis) c.mat.emissiveIntensity = c.emis * kk; }
+  scene.background.lerpColors(corCeuSujo, corCeuLimpo, total); scene.fog.color.copy(scene.background);
+  sol.intensity = 1.6 + total * .9; hemi.intensity = 1.2 + total * .5;
+  for (const f of flores) { const k = THREE.MathUtils.clamp((ZONAS[f.zona].mostrada - .5 - f.d * .5) * 3, 0, 1); f.m.scale.setScalar(.01 + k); }
+  const fz = ZONAS[2].mostrada > .97 ? 1 : 0; agua.material.opacity += (fz * .85 - agua.material.opacity) * .05; jato.material.opacity += (fz * .55 - jato.material.opacity) * .05;
+  jato.scale.y = 1 + Math.sin(tempoJogo * 6) * .08 * fz;
+  if (coracao) coracao.scale.setScalar(1.2 * (1 + (ZONAS[0].completa ? Math.sin(tempoJogo * 4) * .06 : 0)));
+}
+
+/* ================= SETA GUIA ================= */
+const seta = new THREE.Group();
+{ const s = new THREE.Shape(); s.moveTo(0, .45); s.lineTo(.3, .08); s.lineTo(.11, .08); s.lineTo(.11, -.3); s.lineTo(-.11, -.3); s.lineTo(-.11, .08); s.lineTo(-.3, .08); s.closePath();
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffcf3f, transparent: true, opacity: .9, depthWrite: false }));
+  m.rotation.y = Math.PI; m.position.z = 1.1; seta.add(m); seta.position.y = .05; scene.add(seta); }
+function atualizarSeta() {
+  const p = player.position; let alvo = null;
+  if (carregando) alvo = lixeiras[carregando.lixo];
+  else { let best = 1e9; for (const t of tarefas) if (!t.feito) { const d = Math.hypot(t.x - p.x, t.z - p.z) - (t.zona === zonaMaisPerto() ? 4 : 0); if (d < best) { best = d; alvo = t; } } }
+  seta.visible = !!alvo && (!alvoTarefa || carregando) && estado === 'jogando';
+  if (alvo) { seta.position.x = p.x; seta.position.z = p.z; seta.position.y = altura + .05; seta.rotation.y = Math.atan2(alvo.x - p.x, alvo.z - p.z); }
+}
+function zonaMaisPerto() { const p = player.position; let b = 0, d = 1e9; for (const z of ZONAS) { const dd = Math.hypot(z.x - p.x, z.z - p.z); if (!z.completa && dd < d) { d = dd; b = z.i; } } return b; }
+
+/* ================= INÍCIO E FIM ================= */
+function comecar() {
+  try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+  if (carregando) scene.remove(carregando.obj); criarTarefas(); carregando = null; mostrarFerramenta(null);
+  tempoJogo = 0; player.position.set(0, 0, 3.2); rumo = 0; vel.set(0, 0, 0); camYaw = camYawAlvo = 0;
+  estado = 'jogando'; $('ov').hidden = true; atualizarHUD(); toast('Siga a seta até a primeira sujeira!', 2.4);
+}
+function fimDeJogo() {
+  estado = 'fim'; const novo = !recorde || tempoJogo < recorde; if (novo) { recorde = tempoJogo; try { localStorage.setItem('pracaLimpaRecorde', recorde); } catch (e) {} }
+  setTimeout(() => { acao('festa');
+    $('ovT').textContent = 'Praça renovada!';
+    $('ovP').textContent = `Você deixou as 4 áreas limpas em ${fmt(tempoJogo)}.` + (novo ? ' Novo recorde!' : ` Recorde: ${fmt(recorde)}.`) + ' Obrigado por cuidar da praça de Tunas!';
+    $('bJogar').textContent = 'Jogar de novo'; $('ov').hidden = false; $('bJogar').focus({ preventScroll: true }); }, 2600);
+}
+function pausar() {
+  if (estado === 'jogando') { estado = 'pausa'; $('ovT').textContent = 'Pausa'; $('ovP').textContent = 'A praça espera por você.'; $('bJogar').textContent = 'Continuar'; $('ov').hidden = false; }
+  else if (estado === 'pausa') { estado = 'jogando'; $('ov').hidden = true; }
+}
+$('bJogar').addEventListener('click', () => estado === 'pausa' ? pausar() : comecar());
+$('bPause').addEventListener('click', () => (estado === 'jogando' || estado === 'pausa') && pausar());
+
+/* ================= ENTRADA ================= */
+const tecla = {};
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(); tecla[k] = true;
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && estado === 'jogando') e.preventDefault();
+  if (k === 'p' && !e.repeat) pausar();
+  if (k === '1' && !e.repeat) alternar('varrer');
+  if (k === '2' && !e.repeat) alternar('regar');
+  if ((k === 'q' || k === 'r') && !e.repeat) { camYawAlvo += k === 'q' ? Math.PI / 4 : -Math.PI / 4; ultimoMouse = performance.now(); }
+  if ((k === ' ' || k === 'e') && estado === 'jogando' && !e.repeat) { if (alvoTarefa) usando = true; else if (k === ' ') pular(); }
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); tecla[k] = false; if (k === ' ' || k === 'e') usando = false; });
+addEventListener('blur', () => { for (const k in tecla) tecla[k] = false; usando = false; if (estado === 'jogando') pausar(); });
+const usarBtn = $('usar');
+usarBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!alvoTarefa) { if (estado === 'jogando') pular(); return; } usandoBotao = true; usarBtn.classList.add('on'); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => usarBtn.addEventListener(ev, () => { usandoBotao = false; usarBtn.classList.remove('on'); }));
+const stick = $('stick'); let toque = null, camYaw = 0, camYawAlvo = 0, camDist = 5.4, camPitch = .4636;
+const PITCH_MIN = .1, PITCH_MAX = 1.35;
+const dedos = new Map(); let gesto = null;
+const medida = () => { const [a, b] = [...dedos.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), cy: (a.y + b.y) / 2 }; };
+frame.addEventListener('pointerdown', e => {
+  if (e.target.closest('button, .ov')) return;
+  if (e.pointerType !== 'mouse') { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dedos.size === 2) { gesto = medida(); toque = null; stick.style.display = 'none'; frame.setPointerCapture(e.pointerId); return; }
+    if (dedos.size > 2) return; }
+  if (estado !== 'jogando') return;
+  const r = frame.getBoundingClientRect(); frame.setPointerCapture(e.pointerId);
+  toque = { id: e.pointerId, x0: e.clientX, y0: e.clientY, y0m: e.clientY, dx: 0, dy: 0, mouse: e.pointerType === 'mouse' };
+  if (!toque.mouse) { stick.style.left = (e.clientX - r.left) + 'px'; stick.style.top = (e.clientY - r.top) + 'px'; stick.style.display = 'block'; }
+});
+frame.addEventListener('pointermove', e => {
+  if (dedos.has(e.pointerId)) { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dedos.size >= 2 && gesto) { const m = medida();
+      camDist = THREE.MathUtils.clamp(camDist * gesto.d / Math.max(20, m.d), 2.4, 11);
+      let da = m.a - gesto.a; da = Math.atan2(Math.sin(da), Math.cos(da)); camYawAlvo += da; camYaw += da;
+      camPitch = THREE.MathUtils.clamp(camPitch + (m.cy - gesto.cy) * .006, PITCH_MIN, PITCH_MAX);   // dois dedos para baixo = câmera sobe
+      gesto = m; ultimoMouse = performance.now(); return; } }
+  if (!toque || e.pointerId !== toque.id) return;
+  if (toque.mouse) { camYawAlvo -= (e.clientX - toque.x0) * .008; camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - toque.y0m) * .006, PITCH_MIN, PITCH_MAX); toque.x0 = e.clientX; toque.y0m = e.clientY; ultimoMouse = performance.now(); return; }
+  toque.dx = e.clientX - toque.x0; toque.dy = e.clientY - toque.y0;
+  const d = Math.min(1, Math.hypot(toque.dx, toque.dy) / 45), a = Math.atan2(toque.dy, toque.dx);
+  stick.firstElementChild.style.transform = `translate(${Math.cos(a) * d * 32}px,${Math.sin(a) * d * 32}px)`;
+});
+const fimToque = e => { dedos.delete(e.pointerId); if (dedos.size < 2) gesto = null; if (toque && e.pointerId === toque.id) { toque = null; stick.style.display = 'none'; stick.firstElementChild.style.transform = ''; } };
+frame.addEventListener('pointerup', fimToque); frame.addEventListener('pointercancel', fimToque);
+// rodinha do mouse: aproxima/afasta; com Shift (ou rolagem lateral) gira a câmera
+frame.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) camYawAlvo -= (e.deltaX || e.deltaY) * .004;
+  else camDist = THREE.MathUtils.clamp(camDist * (1 + e.deltaY * .0012), 2.4, 11);
+  ultimoMouse = performance.now();
+}, { passive: false });
+
+/* ================= PERSONAGEM: MOVIMENTO E ANIMAÇÃO ================= */
+const vel = new THREE.Vector3(); let rumo = 0, giro = 0, fase = 0, t = 0, altura = 0, vy = 0, noChao = true;
+let agacha = 0, aterrissa = 0, acaoAtual = null, acaoT = 0, audio = null;
+function som(f, d, tipo = 'triangle', vol = .06) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(); o.type = tipo;
+  o.frequency.setValueAtTime(f, audio.currentTime); o.frequency.exponentialRampToValueAtTime(f * 1.7, audio.currentTime + d);
+  g.gain.setValueAtTime(vol, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function rapidez0() { return Math.hypot(vel.x, vel.z); }
+let ultimoMouse = 0;
+function pular(forca = 1) { if (!noChao || agacha > 0) return; agacha = .08; player.userData.forca = forca; }
+function acao(nome) { acaoAtual = nome; acaoT = 0; }
+
+function atualizarPersonagem(dt, controlavel) {
+  t += dt;
+  let ix = 0, iz = 0, forcaStick = 0;
+  const trabalhando = (usando || usandoBotao) && alvoTarefa;
+  if (controlavel && !trabalhando) {
+    if (tecla.w || tecla.arrowup) iz -= 1; if (tecla.s || tecla.arrowdown) iz += 1;
+    if (tecla.a || tecla.arrowleft) ix -= 1; if (tecla.d || tecla.arrowright) ix += 1;
+    if (toque && !toque.mouse) { const d = Math.hypot(toque.dx, toque.dy); if (d > 8) { ix = toque.dx / d; iz = toque.dy / d; forcaStick = Math.min(1, d / 60); } }
+  }
+  const len = Math.hypot(ix, iz); if (len > 1e-3) { ix /= len; iz /= len; }
+  const correndo = (tecla.shift || forcaStick > .95) && len > 0;
+  const vAlvo = len > 0 ? (correndo ? A.velCorrer : A.velAndar * (forcaStick ? Math.max(.45, forcaStick) : 1)) : 0;
+  const c = Math.cos(camYaw), s = Math.sin(camYaw), dx = ix * c + iz * s, dz = -ix * s + iz * c;
+  // andando para frente com as setas, a câmera volta aos poucos para trás do personagem
+  if (iz < -.3 && rapidez0() > .5 && performance.now() - ultimoMouse > 1500) { let d = (rumo + Math.PI) - camYawAlvo; d = Math.atan2(Math.sin(d), Math.cos(d)); camYawAlvo += d * Math.min(1, dt * 1.6); }
+  const ac = 1 - Math.exp(-(noChao ? 9 : 3) * dt);
+  vel.x += (dx * vAlvo - vel.x) * ac; vel.z += (dz * vAlvo - vel.z) * ac;
+  const p = player.position, ox = p.x, oz = p.z; p.x += vel.x * dt; p.z += vel.z * dt;
+  for (const o of obst) { const ddx = p.x - o.x, ddz = p.z - o.z, d = Math.hypot(ddx, ddz), m = o.r + .3; if (d < m && d > 1e-4) { p.x = o.x + ddx / d * m; p.z = o.z + ddz / d * m; } }
+  for (const k in figs) { if (k === personagem || !controlavel) continue; const g = figs[k].grupo.position, d = Math.hypot(p.x - g.x, p.z - g.z); if (Math.abs(g.y - altura) < .8 && d < .65 && d > 1e-4) { p.x = g.x + (p.x - g.x) / d * .65; p.z = g.z + (p.z - g.z) / d * .65; } }
+  const r = Math.hypot(p.x, p.z); if (r > LIMITE) { p.x *= LIMITE / r; p.z *= LIMITE / r; }
+  // degrau alto demais? só passa se estiver pulando acima dele
+  if (alturaChao(p.x, p.z) > altura + .56) { p.x = ox; p.z = oz; }
+  const chaoAqui = alturaChao(p.x, p.z);
+  if (noChao && agacha <= 0) {
+    if (altura > chaoAqui + .02) { if (altura - chaoAqui < .3) altura = chaoAqui; else { noChao = false; vy = 0; } }   // desce rampa ou cai da beirada
+    else altura += (chaoAqui - altura) * Math.min(1, dt * 18);                                                          // sobe degrau
+  }
+  const rapidez = Math.hypot(vel.x, vel.z);
+  let dGiro = 0;
+  // trabalhando, vira de frente para a tarefa
+  if (trabalhando) { let d = Math.atan2(alvoTarefa.x - p.x, alvoTarefa.z - p.z) - rumo; d = Math.atan2(Math.sin(d), Math.cos(d)); dGiro = d * Math.min(1, dt * 8); rumo += dGiro; }
+  else if (rapidez > .25) { let d = Math.atan2(vel.x, vel.z) - rumo; d = Math.atan2(Math.sin(d), Math.cos(d)); dGiro = d * Math.min(1, dt * 10); rumo += dGiro; }
+  giro += ((dt > 0 ? dGiro / dt : 0) - giro) * Math.min(1, dt * 6);
+  player.rotation.y = rumo;
+  if (agacha > 0) { agacha -= dt; if (agacha <= 0) { vy = 4.2 * (player.userData.forca || 1); noChao = false; } }
+  if (!noChao) { vy -= 13 * dt; altura += vy * dt; const ch = alturaChao(p.x, p.z); if (altura <= ch) { altura = ch; noChao = true; aterrissa = .2; } }
+  aterrissa = Math.max(0, aterrissa - dt);
+  corpo.position.y = altura;
+  const chS = alturaChao(p.x, p.z); sombra.position.y = chS + .035; sombra.scale.setScalar(1 - Math.min(.5, (altura - chS) * .4));
+  const mov = noChao ? Math.min(1, rapidez / A.velAndar) : 0;
+  const corrida = THREE.MathUtils.clamp((rapidez - A.velAndar) / (A.velCorrer - A.velAndar), 0, 1);
+  fase += rapidez * dt * 4.2 * A.passo / (1 + corrida * .35);
+  // movimento da ferramenta: vai e vem ao varrer, inclinada ao regar
+  const tipoF = ferrAtual, trab = trabalhando ? 1 : 0;
+  ferr.userData.k = (ferr.userData.k || 0) + (trab - (ferr.userData.k || 0)) * Math.min(1, dt * 10);
+  const kF = ferr.userData.k, vaiVem = Math.sin(t * 9);
+
+  const modo = carregando ? 'carrega' : tipoF;
+  poseGLB2(dt, mov, rapidez, modo, kF, vaiVem);
+  posicionarFerramenta(modo, kF, vaiVem);
+}
+
+/* ================= FIGURANTE ================= */
+// Quem NÃO foi escolhido vira figurante:
+//  - Tuninho (quando você é a adolescente): corre pela praça com o cãozinho, sobe no parquinho e na arquibancada
+//  - Adolescente (quando você é o Tuninho): dança no lugar, de fone de ouvido, sem ligar para ninguém
+// ===== CÃOZINHO amigo do Tuninho: modelado no Blender, com as animações "parado" e "correr"
+const cao = new THREE.Group(); cao.visible = false; scene.add(cao);
+const caoE = { x: 0, z: 0, y: 0, rumo: 0, vel: 0, t: 0, festa: 0, mixer: null, parado: null, correr: null };
+{ const sb = new THREE.Mesh(new THREE.CircleGeometry(.3, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .2, depthWrite: false })); sb.position.y = .03; sb.scale.set(.75, 1, 1.15); cao.add(sb); }
+function montarCao(gltf) {
+  const m = gltf.scene; m.scale.setScalar(.135);
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  cao.add(m);
+  caoE.mixer = new THREE.AnimationMixer(m);
+  for (const n of ['parado', 'correr']) { caoE[n] = caoE.mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations, n)); caoE[n].play(); }
+  caoE.correr.setEffectiveWeight(0);
+}
+// quem o cãozinho segue: o Tuninho, seja você ou o figurante
+function donoDoCao() { return personagem === 'tuninho' ? { p: player.position, r: rumo } : { p: figs.tuninho.grupo.position, r: figs.tuninho.rumo }; }
+function caoPertoDoDono() { const d = donoDoCao(); caoE.rumo = d.r; caoE.x = d.p.x - Math.cos(d.r) * .9; caoE.z = d.p.z + Math.sin(d.r) * .9; caoE.y = alturaChao(caoE.x, caoE.z); caoE.vel = 0; }
+const figs = {};
+const CASA = { pinhaldo: { x: -5.5, z: 5 }, dona: { x: 5.5, z: 5 }, vo: { x: -6, z: -3.5 } };   // onde cada um passeia
+const RITMO = { pinhaldo: 1.15, dona: 1.0, vo: .55 };
+for (const k of Object.keys(ELENCO)) {
+  const f = figs[k] = { grupo: new THREE.Group(), nome: k, modo: k === 'tuninho' ? 'corre' : k === 'adol' ? 'danca' : 'passeia', casa: CASA[k], vmax: k === 'tuninho' ? 1.9 : RITMO[k] || 1.15,
+    alvo: null, espera: 1 + Math.random() * 2, acena: 0, pausaAceno: 0, rumo: 0, vel: 0, rota: null, rotaI: 0, rotaT: 0, t: Math.random() * 9, nota: 0, y: 0, dEst: 'anda', dX: 0, dT: 0, dDur: 8, kd: 0 };
+  const sb = new THREE.Mesh(new THREE.CircleGeometry(.32, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .22, depthWrite: false }));
+  sb.position.y = .035; f.grupo.add(sb); f.grupo.visible = false; scene.add(f.grupo);
+}
+// põe o figurante no seu lugar de partida
+function posicionarFig(f) {
+  f.rota = null; f.alvo = null; f.vel = 0; f.acena = 0; f.y = 0;
+  if (f.modo === 'danca') {   // começa no degrau do meio da arquibancada, já andando
+    const zD = ZONAS[2].z - 5; f.grupo.position.set(-3.5, .99, zD); f.rumo = Math.PI / 2; f.dEst = 'anda'; f.dX = 3.2; f.dT = 0; f.kd = 0; f.y = alturaChao(-3.5, zD);
+  } else if (f.modo === 'corre') { f.grupo.position.set(ZONAS[1].x + 1 - 4.4, 0, ZONAS[1].z + 1.8); f.rumo = Math.PI / 2; }
+  else { f.grupo.position.set(f.casa.x, 0, f.casa.z); f.rumo = Math.random() * 6; }
+  f.grupo.rotation.y = f.rumo;
+}
+function escolherPersonagem(p) {
+  if (!chars[p]) p = 'tuninho';
+  const anterior = personagem;
+  personagem = p; try { localStorage.setItem('tuninhoPersonagem', p); } catch (e) {}
+  for (const k in chars) {
+    const c = chars[k]; c.cena.position.x = 0; c.cena.rotation.y = 0; c.cena.visible = true; c.w = null;
+    for (const b in c.rest) c.ossos[b].quaternion.copy(c.rest[b]);
+    if (k === p) corpo.add(c.cena); else { if (c.cena.parent !== figs[k].grupo) { figs[k].grupo.add(c.cena); posicionarFig(figs[k]); } }
+  }
+  cao.visible = true; caoPertoDoDono();
+  $('nomeP').textContent = ELENCO[p].nome;
+}
+const _segOk = (x0, z0, x1, z1) => { for (let i = 1; i <= 14; i++) { const x = x0 + (x1 - x0) * i / 14, z = z0 + (z1 - z0) * i / 14;
+  if (alturaChao(x, z) > .01 || obst.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .45)) return false; } return true; };
+function novaRota(f) {
+  if (f.modo === 'passeia') {   // um ponto livre perto de casa
+    const g = f.grupo.position;
+    for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, r = 1 + Math.random() * 2.8, x = f.casa.x + Math.cos(a) * r, z = f.casa.z + Math.sin(a) * r;
+      if (Math.hypot(x, z) < LIMITE - 1 && _segOk(g.x, g.z, x, z)) return [{ x, z }]; }
+    return [{ x: f.casa.x, z: f.casa.z }];
+  }
+  const tx = ZONAS[1].x + 1, tz = ZONAS[1].z + 1.8, xa = ZONAS[2].x + (Math.random() < .5 ? -3 : 3), zf = ZONAS[2].z;
+  return true
+    ? [{ x: tx - 4.4, z: tz }, { x: tx - 1, z: tz }, { x: tx, z: tz, esp: 2.4, acena: true }, { x: tx - 1.2, z: tz }, { x: tx - 4.6, z: tz, esp: 1.2 }]          // sobe a rampa até a torre, acena e desce
+    : [{ x: xa, z: zf - 2.3 }, { x: xa, z: zf - 3.6 }, { x: xa, z: zf - 5, esp: 2.2, acena: true }, { x: xa, z: zf - 3.6 }, { x: xa, z: zf - 2.3 }];   // sobe a arquibancada
+}
+function atualizarFigurante(fig, dt) {
+  const c = chars[fig.nome]; if (!c || fig.nome === personagem) return;
+  fig.t += dt; const g = fig.grupo.position, p = player.position, dP = Math.hypot(p.x - g.x, p.z - g.z);
+  c.mixer.timeScale = 1;
+  for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);   // evita acumular as rotações extras (clips que não animam todos os ossos)
+  if (fig.modo === 'danca') {
+    // Ela anda de um lado para o outro no degrau da arquibancada; de vez em quando para e dança (dança do vídeo do fazendeiro),
+    // depois sai andando de novo — em loop. A dança entra e sai suavemente (kd de 0 a 1).
+    const a = c.acoes, DX = 4.4, zD = ZONAS[2].z - 5;                 // degrau do meio da arquibancada
+    if (fig.dEst === 'anda') {
+      const dx = fig.dX - g.x; fig.vel += ((Math.abs(dx) > .12 ? 1.15 : 0) - fig.vel) * Math.min(1, dt * 5);
+      if (Math.abs(dx) > .12) { g.x += Math.sign(dx) * Math.min(Math.abs(dx), fig.vel * dt); const d = Math.atan2(Math.sign(dx), 0) - fig.rumo; fig.rumo += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); }
+      else { fig.dEst = 'danca'; fig.dT = 0; fig.dDur = 7 + Math.random() * 5; }
+    } else {
+      fig.vel += (0 - fig.vel) * Math.min(1, dt * 6); fig.dT += dt;
+      const d = 0 - fig.rumo; fig.rumo += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3);   // vira de frente para a praça
+      if (fig.dT > fig.dDur) { fig.dEst = 'anda'; let nx; do nx = (Math.random() * 2 - 1) * DX; while (Math.abs(nx - g.x) < 3); fig.dX = nx; }
+    }
+    g.z = zD; fig.kd += ((fig.dEst === 'danca' && fig.vel < .15 ? 1 : 0) - fig.kd) * Math.min(1, dt * 4); const kd = fig.kd;
+    const b = fig.dT * Math.PI * 2 * 1.1, lado = Math.sin(b / 2), ps = Math.sin(b), fr = (fig.dT * 1.1) % 16;   // fr = tempo da frase (0-16)
+    const sm = (x, y, z) => { const k = Math.max(0, Math.min(1, (z - x) / (y - x))); return k * k * (3 - 2 * k); };
+    const alto = sm(8, 8.6, fr) * (1 - sm(10.4, 11, fr));          // braços para o alto (como no final do vídeo)
+    const volta = sm(12, 16, fr) * Math.PI * 2;                     // uma volta completa
+    const mov = Math.min(1, fig.vel / 1.15);
+    a.idle && a.idle.setEffectiveWeight(1 - mov); a.walk && (a.walk.setEffectiveWeight(mov), a.walk.timeScale = .5 + fig.vel * .3);
+    ['jump', 'wave', 'talk'].forEach(k => a[k] && a[k].setEffectiveWeight(0));
+    fig.grupo.rotation.y = fig.rumo + (volta + lado * .3) * kd; fig.y += (alturaChao(g.x, g.z) - fig.y) * Math.min(1, dt * 12); g.y = fig.y + Math.abs(Math.sin(b / 2)) * .06 * kd;
+    c.cena.position.x = lado * .1 * kd;
+    c.mixer.update(dt); fig.grupo.updateMatrixWorld(true);
+    eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(fig.grupo.quaternion);
+    const o = c.ossos, g1 = 1 - alto, gm = (os, e, an) => girarMundo(os, e, an * kd);
+    gm(o.hips, eixoZ, lado * .17); gm(o.hips, eixoY, -lado * .25);
+    gm(o.spine, eixoY, lado * .4); gm(o.spine, eixoX, .05 + .04 * ps);
+    gm(o.thighL, eixoX, -.12 - .1 * Math.max(0, ps)); gm(o.shinL, eixoX, .22 + .12 * Math.max(0, ps));
+    gm(o.thighR, eixoX, -.12 - .1 * Math.max(0, -ps)); gm(o.shinR, eixoX, .22 + .12 * Math.max(0, -ps));
+    gm(o.thighL, eixoZ, .5 * Math.max(0, -lado)); gm(o.thighR, eixoZ, -.5 * Math.max(0, lado));
+    const pR = Math.sin(b), pL = Math.sin(b + Math.PI);
+    gm(o.upper_armR, eixoX, -(.35 + .4 * pR) * g1 - .3 * alto); gm(o.upper_armR, eixoZ, -(.55 * g1 + 2.7 * alto));
+    gm(o.upper_armL, eixoX, -(.35 + .4 * pL) * g1 - .3 * alto); gm(o.upper_armL, eixoZ, (.55 * g1 + 2.7 * alto));
+    gm(o.forearmR, eixoX, -(1.45 + .5 * pR) * g1 - .4 * alto); gm(o.forearmL, eixoX, -(1.45 + .5 * pL) * g1 - .4 * alto);
+    gm(o.head, eixoZ, Math.sin(b / 2 + .6) * .16); gm(o.head, eixoX, .06 * ps); gm(o.head, eixoY, -lado * .12);
+    fig.nota -= dt; if (fig.nota <= 0 && kd > .6) { fig.nota = .9; particulas(new THREE.Vector3(g.x, g.y + 1.6, g.z), [0xff6b9a, 0x7ad3ff, 0xffcf3f], 2, 1.1, 1.3); }
+    return;
+  }
+  // ===== Tuninho corredor e quem passeia (Seu Pinhaldo, Dona Pinhália e Vô Pinhoto)
+  fig.pausaAceno = Math.max(0, fig.pausaAceno - dt);
+  if (fig.acena > 0) fig.acena -= dt;
+  // quem passeia cumprimenta quando você chega perto
+  if (fig.modo === 'passeia' && dP < 2.2 && fig.pausaAceno <= 0 && c.acoes.wave) { fig.acena = 2.2; fig.pausaAceno = 14; }
+  
+  let vAlvo = 0;
+  if (fig.acena > 0) { const d = Math.atan2(p.x - g.x, p.z - g.z) - fig.rumo; fig.rumo += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 6); }
+  else if (fig.espera > 0) fig.espera -= dt;
+  else {
+    let alvo = null;
+    if (fig.rota) { const w = fig.rota[fig.rotaI]; alvo = w; fig.rotaT += dt;
+      if (fig.rotaT > 14) fig.rota = null;   // travou: desiste da rota
+      else if (Math.hypot(w.x - g.x, w.z - g.z) < .35) { fig.rotaI++; fig.rotaT = 0; if (w.acena && c.acoes.wave) fig.acena = w.esp || 2; if (fig.rotaI >= fig.rota.length) { fig.rota = null; fig.espera = fig.modo === 'passeia' ? 2 + Math.random() * 5 : 1.2; alvo = null; } } }
+    else {
+      fig.rota = novaRota(fig); fig.rotaI = 0; fig.rotaT = 0; alvo = fig.rota[0];
+    }
+    if (alvo) { vAlvo = fig.vmax; const d = Math.atan2(alvo.x - g.x, alvo.z - g.z) - fig.rumo; fig.rumo += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); }
+  }
+  fig.vel += (vAlvo - fig.vel) * Math.min(1, dt * 5);
+  g.x += Math.sin(fig.rumo) * fig.vel * dt; g.z += Math.cos(fig.rumo) * fig.vel * dt;
+  const alto = alturaChao(g.x, g.z) > .05 || fig.y > .05;
+  if (!alto) for (const o of obst) { const dx = g.x - o.x, dz = g.z - o.z, d = Math.hypot(dx, dz), m = o.r + .3; if (d < m && d > 1e-4) { g.x = o.x + dx / d * m; g.z = o.z + dz / d * m; } }
+  if (dP < .7 && dP > 1e-4) { g.x = p.x + (g.x - p.x) / dP * .7; g.z = p.z + (g.z - p.z) / dP * .7; }
+  const r = Math.hypot(g.x, g.z); if (r > LIMITE) { g.x *= LIMITE / r; g.z *= LIMITE / r; }
+  fig.y += (alturaChao(g.x, g.z) - fig.y) * Math.min(1, dt * 12); g.y = fig.y;
+  fig.grupo.rotation.y = fig.rumo;
+  const a = c.acoes, mov = Math.min(1, fig.vel / (fig.vmax * .75)), ac = fig.acena > 0 ? Math.min(1, fig.acena * 3) : 0;
+  a.idle && a.idle.setEffectiveWeight((1 - mov) * (1 - ac)); a.walk && (a.walk.setEffectiveWeight(mov * (1 - ac)), a.walk.timeScale = .6 + fig.vel * .28);
+  a.wave && a.wave.setEffectiveWeight(ac); a.jump && a.jump.setEffectiveWeight(0); a.talk && a.talk.setEffectiveWeight(0);
+  c.mixer.update(dt);
+  if (mov > .3 && fig.modo === 'corre') { fig.grupo.updateMatrixWorld(true); eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); girarMundo(c.ossos.spine, eixoX, .16 * mov); }   // inclina para frente correndo
+}
+// cãozinho: fica ao lado do Tuninho, corre atrás dele, sobe nos brinquedos e comemora cada tarefa
+function atualizarCao(dt) {
+  if (!caoE.mixer) return;
+  const d = caoE, dono = donoDoCao(), g = dono.p; d.t += dt;
+  // lugar preferido: um pouco atrás e ao lado; às vezes troca de lado
+  const lado = Math.sin(d.t * .23) > 0 ? 1 : -1;
+  const ax = g.x - Math.sin(dono.r) * .7 - Math.cos(dono.r) * .85 * lado, az = g.z - Math.cos(dono.r) * .7 + Math.sin(dono.r) * .85 * lado;
+  const dx = ax - d.x, dz = az - d.z, dist = Math.hypot(dx, dz);
+  const vAlvo = dist > .3 ? Math.min(6, dist * 3) : 0;
+  d.vel += (vAlvo - d.vel) * Math.min(1, dt * 6);
+  // correndo olha para onde vai; parado olha para o dono
+  const olhar = d.vel > .35 ? Math.atan2(dx, dz) : Math.atan2(g.x - d.x, g.z - d.z);
+  const da = olhar - d.rumo; d.rumo += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * (d.vel > .35 ? 9 : 4));
+  if (dist > .02 && d.vel > .05) { const passo = Math.min(dist, d.vel * dt); d.x += dx / dist * passo; d.z += dz / dist * passo; }
+  if (alturaChao(d.x, d.z) < .05) for (const o of obst) { const ox = d.x - o.x, oz = d.z - o.z, od = Math.hypot(ox, oz), m = o.r + .28; if (od < m && od > 1e-4) { d.x = o.x + ox / od * m; d.z = o.z + oz / od * m; } }
+  const dg = Math.hypot(d.x - g.x, d.z - g.z); if (dg < .65 && dg > 1e-4) { d.x = g.x + (d.x - g.x) / dg * .65; d.z = g.z + (d.z - g.z) / dg * .65; }   // não atravessa o dono
+  if (dg > 9) caoPertoDoDono();
+  const r = Math.hypot(d.x, d.z); if (r > LIMITE) { d.x *= LIMITE / r; d.z *= LIMITE / r; }
+  d.y += (alturaChao(d.x, d.z) - d.y) * Math.min(1, dt * 12);
+  const mov = Math.min(1, d.vel / 1.2);
+  d.correr.setEffectiveWeight(mov); d.parado.setEffectiveWeight(1 - mov); d.correr.timeScale = .6 + d.vel * .25;
+  d.mixer.update(dt);
+  d.festa = Math.max(0, d.festa - dt);
+  const pulo = d.festa > 0 ? Math.abs(Math.sin(d.festa * 9)) * .3 : 0;
+  cao.position.set(d.x, d.y + pulo, d.z); cao.rotation.y = d.rumo;
+}
+/* ================= FERRAMENTA NAS MÃOS ================= */
+// A cada quadro mede onde estão as mãos (ponta dos antebraços) e encaixa a ferramenta nelas.
+const maoD = new THREE.Vector3(), maoE = new THREE.Vector3(), _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _P = new THREE.Vector3();
+function ondeMao(osso, out) { return osso ? out.set(0, .13, 0).applyMatrix4(osso.matrixWorld) : out.copy(player.position).setY(.7); }
+function base(y, frente, pos) {   // monta a orientação a partir do eixo do cabo (y) e da frente
+  _by.copy(y).normalize(); _bz.copy(frente).addScaledVector(_by, -frente.dot(_by)).normalize(); _bx.crossVectors(_by, _bz);
+  _m4.makeBasis(_bx, _by, _bz); ferr.quaternion.setFromRotationMatrix(_m4); ferr.position.copy(pos);
+}
+function posicionarFerramenta(tipo, kF, vaiVem) {
+  const c = chars[personagem]; if (!c) return;
+  ondeMao(c.ossos.forearmR, maoD); ondeMao(c.ossos.forearmL, maoE);
+  _fw.set(Math.sin(rumo), 0, Math.cos(rumo)); _rt.set(Math.cos(rumo), 0, -Math.sin(rumo));
+  ferr.scale.setScalar(1);
+  const chao = alturaChao(player.position.x, player.position.z) + .01;
+  if (tipo === 'varrer') {
+    // como no desenho: cerdas no chão à frente e do lado esquerdo; o cabo sobe na diagonal até a mão direita (no peito)
+    const pp = player.position, lado = .34 + vaiVem * .22 * kF;
+    const ponta = _P.set(pp.x, chao, pp.z).addScaledVector(_fw, .42 + .08 * kF).addScaledVector(_rt, lado).clone();
+    const topo = maoD.clone().addScaledVector(_fw, .04);
+    const eixo = topo.sub(ponta).normalize();
+    base(eixo, _fw, ponta);
+  } else if (tipo === 'regar') {
+    // a alça do regador fica na mão direita; inclina para frente ao regar
+    const incl = .75 * kF, eixo = _up.clone().applyAxisAngle(_rt, incl);
+    base(eixo, _fw.clone().applyAxisAngle(_rt, incl), maoD.clone().addScaledVector(eixo, -.2));
+  } else if (tipo === 'carrega' && carregando) {
+    const meio = _P.copy(maoD).add(maoE).multiplyScalar(.5).addScaledVector(_fw, .06); meio.y -= .05;
+    carregando.obj.position.copy(meio); carregando.obj.rotation.set(0, rumo, 0);
+  }
+}
+
+/* ================= CÂMERA EM TERCEIRA PESSOA ================= */
+const camPos = new THREE.Vector3(0, 8, 20), foco = new THREE.Vector3();
+function atualizarCamera(dt, intro) {
+  camYaw += (camYawAlvo - camYaw) * Math.min(1, dt * 6);
+  const p = player.position;
+  if (modoSel) {   // parada de frente: dá para comparar as alturas ao trocar
+    const k = 1 - Math.exp(-6 * dt), d = Math.max(4.2, 2.9 / camera.aspect);
+    camPos.lerp(new THREE.Vector3(p.x, 1.35, p.z + d * 1.06), k); camera.position.copy(camPos);
+    foco.lerp(new THREE.Vector3(p.x, .68, p.z), k); camera.lookAt(foco);
+    sol.position.set(p.x + 6, 14, p.z + 7); sol.target.position.set(p.x, 0, p.z); return;
+  }
+  const alvoPos = intro ? new THREE.Vector3(Math.sin(t * .12) * 15, 7, Math.cos(t * .12) * 15) : new THREE.Vector3(p.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist * 1.118, .9 + altura * .8 + Math.sin(camPitch) * camDist * 1.118, p.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist * 1.118);
+  camPos.lerp(alvoPos, 1 - Math.exp(-(intro ? 3 : 9) * dt)); camera.position.copy(camPos);
+  foco.lerp(intro ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(p.x, .9 + altura * .9, p.z), 1 - Math.exp(-14 * dt)); camera.lookAt(foco);
+  sol.position.set(p.x + 6, 14, p.z + 7); sol.target.position.set(p.x, 0, p.z);
+}
+
+/* ================= LOOP ================= */
+new ResizeObserver(() => { const w = frame.clientWidth, h = frame.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }).observe(frame);
+const relogio = new THREE.Clock();
+renderer.setAnimationLoop(() => { try { quadro(); } catch (e) { console.error(e); } });
+function quadro() {
+  const dt = Math.min(.05, relogio.getDelta());
+  if (carregado) {
+    if (estado === 'jogando') { tempoJogo += dt; $('hTempo').textContent = fmt(tempoJogo); atualizarTarefas(dt); }
+    else pintar(estado === 'fim' ? 1 : 0);
+    atualizarPersonagem(dt, estado === 'jogando');
+    for (const k in figs) atualizarFigurante(figs[k], dt);
+    atualizarCao(dt);
+    atualizarSeta();
+    atualizarSelecao(dt);
+  }
+  for (let i = flocos.length - 1; i >= 0; i--) { const f = flocos[i]; f.vida -= dt; f.v.y -= 8 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * 9; f.m.scale.setScalar(Math.max(.05, f.vida / f.max));
+    if (f.vida <= 0) { scene.remove(f.m); flocos.splice(i, 1); } }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+  atualizarCamera(dt, estado === 'carregando');
+  renderer.render(scene, camera);
+}
+
+const carregaGLB = arq => fetch(arq, { cache: 'no-store' }).then(r => r.json()).then(j => { const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new GLTFLoader().parseAsync(u.buffer, ''); });
+const textura = arq => new THREE.TextureLoader().loadAsync(arq);
+Promise.all([
+  carregaGLB('tuninho2-v1.json'), textura('tuninho2-v1.jpg'),
+  carregaGLB('adolescente-v2.json'), textura('adolescente-v2.jpg'),
+  carregaGLB('pinhaldo-v2.json'), textura('pinhaldo-v2.jpg'),
+  carregaGLB('dona-v2.json'), textura('dona-v1.jpg'),
+  carregaGLB('vo-v2.json'), textura('vo-v1.jpg'),
+  new FontLoader().loadAsync('lib/helvetiker_bold.typeface.json'),
+  carregaGLB('amigo-v1.json')
+]).then(([gt, tt, ga, ta, gp, tp, gd, td, gv, tv, fonteL, gc]) => {
+  const E = ELENCO;
+  montarGLB('tuninho', gt, tt, E.tuninho.alt); montarGLB('adol', ga, ta, E.adol.alt); montarGLB('pinhaldo', gp, tp, E.pinhaldo.alt);
+  montarGLB('dona', gd, td, E.dona.alt); montarGLB('vo', gv, tv, E.vo.alt);
+  montarCao(gc); escolherPersonagem(personagem); letreiro(fonteL);
+  criarTarefas(); atualizarHUD(); estado = 'pronto'; window.pronto = true; carregado = true;
+  $('bJogar').disabled = false; $('bJogar').textContent = 'Começar';
+  if (recorde) $('ovP').textContent += ` Seu recorde: ${fmt(recorde)}.`;
+}).catch(err => { console.error(err); $('bJogar').textContent = 'Não foi possível carregar'; });
+window.__V3 = THREE.Vector3; window.__dbg = { caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
+</script>
+</body>
+</html>
