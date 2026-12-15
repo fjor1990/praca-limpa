@@ -1080,6 +1080,7 @@ function atualizarFigurante(fig, dt) {
   const a = c.acoes, mov = Math.min(1, fig.vel / (fig.vmax * .75)), ac = fig.acena > 0 ? Math.min(1, fig.acena * 3) : 0;
   a.idle && a.idle.setEffectiveWeight((1 - mov) * (1 - ac)); a.walk && (a.walk.setEffectiveWeight(mov * (1 - ac)), a.walk.timeScale = .6 + fig.vel * .28);
   a.wave && a.wave.setEffectiveWeight(ac); a.jump && a.jump.setEffectiveWeight(0); a.talk && a.talk.setEffectiveWeight(0);
+  if (fig.nome === 'vo' && cena.falar && a.talk) { a.talk.setEffectiveWeight(1); a.idle && a.idle.setEffectiveWeight(0); a.walk && a.walk.setEffectiveWeight(0); a.wave && a.wave.setEffectiveWeight(0); }
   c.mixer.update(dt);
   if (mov > .3 && fig.modo === 'corre') { fig.grupo.updateMatrixWorld(true); eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); girarMundo(c.ossos.spine, eixoX, .16 * mov); }   // inclina para frente correndo
 }
@@ -1090,16 +1091,16 @@ function atualizarCao(dt) {
   // lugar preferido: um pouco atrás e ao lado; às vezes troca de lado
   const lado = Math.sin(d.t * .23) > 0 ? 1 : -1;
   const ax = g.x - Math.sin(dono.r) * .7 - Math.cos(dono.r) * .85 * lado, az = g.z - Math.cos(dono.r) * .7 + Math.sin(dono.r) * .85 * lado;
-  const dx = ax - d.x, dz = az - d.z, dist = Math.hypot(dx, dz);
+  const cc = cena.cao, dx = (cc ? cc.x : ax) - d.x, dz = (cc ? cc.z : az) - d.z, dist = Math.hypot(dx, dz);
   const vAlvo = dist > .3 ? Math.min(6, dist * 3) : 0;
   d.vel += (vAlvo - d.vel) * Math.min(1, dt * 6);
   // correndo olha para onde vai; parado olha para o dono
-  const olhar = d.vel > .35 ? Math.atan2(dx, dz) : Math.atan2(g.x - d.x, g.z - d.z);
+  const olhar = d.vel > .35 ? Math.atan2(dx, dz) : cc && cc.olhar ? Math.atan2(cc.olhar.x - d.x, cc.olhar.z - d.z) : Math.atan2(g.x - d.x, g.z - d.z);
   const da = olhar - d.rumo; d.rumo += Math.atan2(Math.sin(da), Math.cos(da)) * Math.min(1, dt * (d.vel > .35 ? 9 : 4));
   if (dist > .02 && d.vel > .05) { const passo = Math.min(dist, d.vel * dt); d.x += dx / dist * passo; d.z += dz / dist * passo; }
   if (alturaChao(d.x, d.z) < .05) for (const o of obst) { const ox = d.x - o.x, oz = d.z - o.z, od = Math.hypot(ox, oz), m = o.r + .28; if (od < m && od > 1e-4) { d.x = o.x + ox / od * m; d.z = o.z + oz / od * m; } }
   const dg = Math.hypot(d.x - g.x, d.z - g.z); if (dg < .65 && dg > 1e-4) { d.x = g.x + (d.x - g.x) / dg * .65; d.z = g.z + (d.z - g.z) / dg * .65; }   // não atravessa o dono
-  if (dg > 9) caoPertoDoDono();
+  if (dg > 9 && !cc) caoPertoDoDono();
   const r = Math.hypot(d.x, d.z); if (r > LIMITE) { d.x *= LIMITE / r; d.z *= LIMITE / r; }
   d.y += (alturaChao(d.x, d.z) - d.y) * Math.min(1, dt * 12);
   const mov = Math.min(1, d.vel / 1.2);
@@ -1109,6 +1110,166 @@ function atualizarCao(dt) {
   const pulo = d.festa > 0 ? Math.abs(Math.sin(d.festa * 9)) * .3 : 0;
   cao.position.set(d.x, d.y + pulo, d.z); cao.rotation.y = d.rumo;
 }
+/* ================= CENA: O CÃOZINHO CHEIRA OS PÉS DO VÔ ================= */
+// Quando o Tuninho (você) passa perto do Vô Pinhoto, o cãozinho corre até ele e cheira os pés.
+// O vô se assusta e dá uma bengalada de leve; o cão grita "Au!" e foge, e a família ri.
+const cena = { fase: 'espera', t: 0, frio: 3, cao: null, falar: false, dx: 0, dz: 1, acertou: false, bal: [], riso: [], kHit: 0,
+  P: { lean: 0, head: 0, aUp: 0, aR: 0, fR: 0, fL: 0 }, ponto: new THREE.Vector3(), cab: null, rabo: null, kCab: 0, riT: 0 };
+const bengala = new THREE.Group(); bengala.visible = false; scene.add(bengala);
+{ const mad = new THREE.MeshLambertMaterial({ color: 0x7a4a24 });
+  const haste = new THREE.Mesh(new THREE.CylinderGeometry(.017, .022, 1, 8).translate(0, .5, 0), mad); haste.name = 'haste';
+  const R = .055, cabo = new THREE.Mesh(new THREE.TorusGeometry(R, .019, 8, 16, Math.PI), mad); cabo.name = 'cabo';
+  haste.castShadow = cabo.castShadow = true; bengala.add(haste, cabo); bengala.userData = { haste, cabo, R }; }
+const _bg = new THREE.Vector3(), _bh = new THREE.Vector3(), _bd = new THREE.Vector3(), _bq = new THREE.Quaternion(), _eY = new THREE.Vector3(0, 1, 0);
+function colocarBengala(base, dir, len) {   // base da bengala (mão ou chão), direção do cabo e comprimento
+  const u = bengala.userData; bengala.position.copy(base); bengala.quaternion.setFromUnitVectors(_eY, _bd.copy(dir).normalize());
+  u.haste.scale.y = len; u.cabo.position.set(u.R, len, 0); bengala.visible = true;
+}
+function balao(txt, alvo, h, cor = '#ffffff', dur = 1.6) {
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 160; const x = cv.getContext('2d');
+  x.fillStyle = cor; x.strokeStyle = '#2a2a2a'; x.lineWidth = 7; x.lineJoin = 'round';
+  x.beginPath(); x.roundRect(8, 8, 304, 108, 36); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(132, 112); x.lineTo(160, 152); x.lineTo(186, 112); x.fill(); x.stroke();
+  x.fillStyle = cor; x.fillRect(138, 106, 42, 12);
+  let px = 60; x.font = `bold ${px}px sans-serif`; while (x.measureText(txt).width > 270 && px > 20) { px -= 2; x.font = `bold ${px}px sans-serif`; }
+  x.fillStyle = '#2a2a2a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 160, 63);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.renderOrder = 20; sp.scale.set(.001, .001, 1); scene.add(sp);
+  cena.bal.push({ sp, alvo, h, t: 0, dur });
+}
+function atualizarBaloes(dt) {
+  for (let i = cena.bal.length - 1; i >= 0; i--) { const b = cena.bal[i]; b.t += dt;
+    const k = Math.min(1, b.t / .18) * Math.min(1, (b.dur - b.t) / .2), e = Math.max(.001, k * (1 + .12 * Math.sin(Math.min(1, b.t / .18) * Math.PI)));
+    b.sp.scale.set(1.15 * e, .575 * e, 1); b.sp.position.copy(b.alvo.position); b.sp.position.y += b.h + .3 * (1 - e) * 0 + .29 * e;
+    if (b.t >= b.dur) { scene.remove(b.sp); b.sp.material.map.dispose(); b.sp.material.dispose(); cena.bal.splice(i, 1); } }
+}
+const laughers = ['pinhaldo', 'dona'];
+function cenaFase(f) { cena.fase = f; cena.t = 0; }
+function cenaReset() {
+  cena.fase = 'espera'; cena.t = 0; cena.frio = 30; cena.cao = null; cena.falar = false; cena.acertou = false; cena.kHit = 0; cena.riso = [];
+  for (const k of laughers) { const f = figs[k]; if (f.vmax0) { f.vmax = f.vmax0; f.vmax0 = 0; } f.espera = 1; f.rota = null; f.perto = false; }
+  figs.vo.espera = 1; bengalaApoio();
+}
+function virarPara(f, x, z, dt, v = 7) { const d = Math.atan2(x - f.grupo.position.x, z - f.grupo.position.z) - f.rumo; f.rumo += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * v); }
+function cenaLogica(dt) {
+  const vo = figs.vo, g = vo.grupo.position, p = player.position;
+  atualizarBaloes(dt);
+  if (estado !== 'jogando' || personagem !== 'tuninho' || !vo.grupo.visible) { if (cena.fase !== 'espera') cenaReset(); cena.frio = Math.max(cena.frio, 3); return; }
+  cena.t += dt;
+  if (cena.fase === 'espera') {
+    cena.frio -= dt; const dP = Math.hypot(p.x - g.x, p.z - g.z);
+    if (cena.frio <= 0 && dP < 3.4 && dP > 1.2 && vo.y < .05 && altura < .3 && !carregando) {
+      cena.dx = (p.x - g.x) / dP; cena.dz = (p.z - g.z) / dP; cenaFase('chegar');
+      vo.acena = 0; vo.pausaAceno = 30;
+      laughers.forEach((k, i) => { const f = figs[k];   // os outros vêm ver: um de cada lado do vô, onde dá para enxergar da câmera
+        const lado = i ? -1 : 1, tx = g.x - cena.dz * 2.3 * lado - cena.dx * 1.0, tz = g.z + cena.dx * 2.3 * lado - cena.dz * 1.0;
+        f.vmax0 = f.vmax0 || f.vmax; f.vmax = 2.7; f.pausaAceno = 30; f.acena = 0; f.espera = 0; f.perto = false; f.alvoRiso = { x: tx, z: tz };
+        f.rota = [{ x: tx, z: tz }]; f.rotaI = 0; f.rotaT = 0; });
+    }
+    return;
+  }
+  // o vô fica parado e olha para onde o cão vai chegar
+  vo.espera = 1; vo.acena = 0; vo.pausaAceno = 30;
+  const fx = g.x + cena.dx * .62, fz = g.z + cena.dz * .62;   // pontinho no chão, na frente do vô
+  virarPara(vo, g.x + cena.dx, g.z + cena.dz, dt, 6);
+  const d = caoE;
+  if (cena.fase === 'chegar') {
+    cena.cao = { x: fx, z: fz, olhar: { x: g.x, z: g.z } };
+    if ((Math.hypot(d.x - fx, d.z - fz) < .38 && d.vel < 1.2) || cena.t > 4.5) cenaFase('cheirar');
+  } else if (cena.fase === 'cheirar') {
+    cena.cao = { x: fx, z: fz, olhar: { x: g.x, z: g.z } };
+    if (cena.t > .9 && !cena.fungou) { cena.fungou = true; som(260, .09, 'sine', .04); setTimeout(() => som(250, .09, 'sine', .04), 200); setTimeout(() => som(270, .09, 'sine', .04), 420); }
+    if (cena.t > 2.3) { cena.fungou = false; cenaFase('susto'); balao('!', vo.grupo, 1.45, '#fff3b0', 1.3); som(520, .12, 'square', .05); }
+  } else if (cena.fase === 'susto') {
+    cena.cao = { x: fx, z: fz, olhar: { x: g.x, z: g.z } };
+    g.x -= cena.dx * (.45 / .55) * dt * Math.max(0, 1 - cena.t / .55); g.z -= cena.dz * (.45 / .55) * dt * Math.max(0, 1 - cena.t / .55);
+    if (cena.t > .7) cenaFase('bengala');
+  } else if (cena.fase === 'bengala') {
+    cena.cao = { x: fx - cena.dx * .0, z: fz - cena.dz * .0, olhar: { x: g.x, z: g.z } };
+    if (cena.t > .5 && !cena.acertou) {   // TOC! na hora da bengalada
+      cena.acertou = true; caoE.festa = .5; som(180, .08, 'square', .07); setTimeout(() => som(1100, .14, 'triangle', .06), 90);
+      balao('Au!', cao, 1.0, '#ffd0d0', 1.3); balao('Xô!', vo.grupo, 1.45, '#ffffff', 1.5);
+      cena.cao = { x: g.x + cena.dx * 3.4 + cena.dz * 1.2, z: g.z + cena.dz * 3.4 - cena.dx * 1.2, olhar: { x: g.x, z: g.z }, fugiu: true };
+    }
+    if (cena.acertou) cena.cao = { x: g.x + cena.dx * 3.4 + cena.dz * 1.2, z: g.z + cena.dz * 3.4 - cena.dx * 1.2, olhar: { x: g.x, z: g.z }, fugiu: true };
+    if (cena.t > 1.1) { cenaFase('riso'); cena.falar = true; cena.riT = 0; }
+  } else if (cena.fase === 'riso') {
+    cena.riT += dt; let todos = true, ultimo = 0;
+    for (const k of laughers) { const f = figs[k], q = f.grupo.position, dd = Math.hypot(q.x - f.alvoRiso.x, q.z - f.alvoRiso.z);
+      if (!f.perto && (dd < .9 || cena.t > 3)) { f.perto = true; f.rota = null; f.espera = 99; f.rirT = 0; balao('ha ha ha!', f.grupo, f.nome === 'pinhaldo' ? 2.15 : 1.75, '#ffffff', 2.4); }
+      if (f.perto) { f.espera = 99; f.rirT += dt; virarPara(f, g.x, g.z, dt, 5);
+        if (Math.floor(f.rirT * 3.2) !== Math.floor((f.rirT - dt) * 3.2)) som(330 + Math.random() * 90, .06, 'square', .025); ultimo = Math.max(ultimo, f.rirT); } else todos = false; }
+    if (!cena.riTuninho && todos) { cena.riTuninho = true; balao('he he he', player, 1.55, '#fff3b0', 2); }
+    if ((todos && ultimo > 2.8) || cena.t > 12) { cena.riTuninho = false; cena.falar = false; cenaReset(); }
+  }
+}
+// ===== poses por cima das animações (depois do mixer, a cada quadro)
+// A bengala que vinha "colada" no corpo do vô (cilindro fino preso ao quadril) é apagada; no lugar entra esta, que acompanha a mão.
+function limparBengalaDoVo() {
+  const c = chars.vo; if (!c || cena.limpo) return; cena.limpo = true;
+  c.cena.traverse(o => { if (!o.isSkinnedMesh || !o.geometry.attributes.position || o.geometry.attributes.position.count < 10000) return;
+    const P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      if (y < -.01 || y > .36) continue;
+      const ax = .181 - .04 * y, az = .143 + .07 * y;
+      if (Math.hypot(x - ax, z - az) < .03) P.setXYZ(i, .181 - .04 * .36, .36, .143 + .07 * .36); }
+    P.needsUpdate = true; });
+}
+const _pe = new THREE.Vector3();
+function bengalaApoio() {
+  const f = figs.vo, c = chars.vo; if (!c || !f.grupo.visible) { bengala.visible = false; return; }
+  f.grupo.updateMatrixWorld(true); c.cena.updateMatrixWorld(true);
+  ondeMao(c.ossos.forearmL, _bh);
+  c.cena.localToWorld(_bg.set(.181, 0, .143));   // a ponta fica onde a bengala original ficava
+  _bd.copy(_bh).sub(_bg); const len = _bd.length() + .09; colocarBengala(_bg, _bd, len);
+}
+function cenaPoses(dt) {
+  const f = figs.vo, c = chars.vo; if (!c) return; limparBengalaDoVo();
+  const ph = cena.fase, P = cena.P, o = c.ossos, g = f.grupo.position, ativo = ph !== 'espera';
+  f.grupo.updateMatrixWorld(true);
+  eixoX.set(1, 0, 0).applyQuaternion(f.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(f.grupo.quaternion);
+  // alvos da pose do vô em cada fase
+  let T = { lean: 0, head: 0, aUp: 0, aR: 0, fR: 0, fL: 0 }, rap = 12;
+  if (ph === 'cheirar') T = { lean: .1, head: .45, aUp: 0, aR: 0, fR: 0, fL: 0 };
+  else if (ph === 'susto') { T = { lean: -.28, head: -.3, aUp: 1.7, aR: 0, fR: -.5, fL: -.5 }; rap = 22; }
+  else if (ph === 'bengala') { T = cena.t < .42 ? { lean: -.12, head: -.1, aUp: .15, aR: -2.5, fR: -.45, fL: -.3 } : { lean: .22, head: .2, aUp: .15, aR: -1.1, fR: -.15, fL: -.3 }; rap = cena.t < .42 ? 14 : 30; }
+  else if (ph === 'riso') T = { lean: .05, head: .15, aUp: 0, aR: 0, fR: 0, fL: 0 };
+  for (const k in P) P[k] += (T[k] - P[k]) * Math.min(1, dt * rap);
+  if (ativo || Math.abs(P.lean) + Math.abs(P.aR) + Math.abs(P.head) > .01) {
+    girarMundo(o.spine, eixoX, P.lean); girarMundo(o.head, eixoX, P.head);
+    girarMundo(o.upper_armR, eixoZ, -P.aUp); girarMundo(o.upper_armL, eixoZ, P.aUp * (ph === 'bengala' ? 0 : 1));
+    girarMundo(o.upper_armL, eixoX, P.aR); girarMundo(o.forearmL, eixoX, P.fR); girarMundo(o.forearmR, eixoX, P.fL);
+    if (ph === 'susto') g.y = f.y + Math.sin(Math.min(1, cena.t / .5) * Math.PI) * .2;
+  }
+  // bengala
+  f.grupo.updateMatrixWorld(true); c.cena.updateMatrixWorld(true);
+  if (ph === 'bengala') {
+    ondeMao(o.forearmL, _bh);
+    const k = cena.t < .42 ? 0 : 1; cena.kHit += (k - cena.kHit) * Math.min(1, dt * 24);
+    cena.ponto.set(cao.position.x, .18, cao.position.z);
+    _bd.copy(cena.ponto).sub(_bh); const dist = _bd.length();
+    const alvoDir = _bd.clone().normalize(), alto = new THREE.Vector3(-Math.sin(f.rumo) * .35, 1, -Math.cos(f.rumo) * .35).normalize();
+    const dir = alto.lerp(alvoDir, cena.kHit).normalize();
+    colocarBengala(_bh, dir, THREE.MathUtils.lerp(.85, Math.min(1.05, dist + .05), cena.kHit));
+  } else { cena.kHit = 0; bengalaApoio(); }
+  // risada dos outros (corpo todo balança)
+  for (const k of laughers) { const fg = figs[k]; if (!fg.perto || ph !== 'riso') continue; const ch = chars[k]; if (!ch) continue;
+    fg.grupo.updateMatrixWorld(true);
+    eixoX.set(1, 0, 0).applyQuaternion(fg.grupo.quaternion);
+    const b = fg.rirT * Math.PI * 2 * 3.2, s = Math.sin(b), sa = Math.abs(s), kk = Math.min(1, fg.rirT * 5);
+    const oo = ch.ossos, m = kk;
+    girarMundo(oo.spine, eixoX, (-.2 + s * .08) * m); girarMundo(oo.head, eixoX, (-.4 - sa * .15) * m);
+    girarMundo(oo.upper_armR, eixoX, -.55 * m); girarMundo(oo.upper_armL, eixoX, -.55 * m);
+    girarMundo(oo.forearmR, eixoX, -1.25 * m); girarMundo(oo.forearmL, eixoX, -1.25 * m);
+    fg.grupo.position.y = fg.y + sa * .05 * m; }
+  // cãozinho: cabeça no chão cheirando, rabo abanando
+  if (!cena.cab) { cena.cab = cao.getObjectByName('cabeca'); cena.rabo = cao.getObjectByName('rabo'); }
+  const alvoCab = ph === 'cheirar' ? 1 : 0; cena.kCab += (alvoCab - cena.kCab) * Math.min(1, dt * 8);
+  if (cena.cab && cena.kCab > .01) { cena.cab.rotateX(.75 * cena.kCab); cena.cab.rotateZ(Math.sin(cena.t * 22) * .08 * cena.kCab); }
+  if (cena.rabo && (ph === 'cheirar')) cena.rabo.rotateY(Math.sin(cena.t * 24) * .6);
+}
+window.__cena = cena;
+
 /* ================= FERRAMENTA NAS MÃOS ================= */
 // A cada quadro mede onde estão as mãos (ponta dos antebraços) e encaixa a ferramenta nelas.
 const maoD = new THREE.Vector3(), maoE = new THREE.Vector3(), _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -1168,8 +1329,10 @@ function quadro() {
     if (estado === 'jogando') { tempoJogo += dt; $('hTempo').textContent = fmt(tempoJogo); atualizarTarefas(dt); }
     else pintar(estado === 'fim' ? 1 : 0);
     atualizarPersonagem(dt, estado === 'jogando');
+    cenaLogica(dt);
     for (const k in figs) atualizarFigurante(figs[k], dt);
     atualizarCao(dt);
+    cenaPoses(dt);
     atualizarSeta();
     atualizarSelecao(dt);
   }
