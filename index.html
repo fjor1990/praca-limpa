@@ -1680,9 +1680,17 @@ function spawnLixoNPC() {
     const m = modeloItem(Math.floor(Math.random() * 5)); m.scale.setScalar(1.5); m.position.set(x, .05, z); m.rotation.set(Math.random() < .5 ? Math.PI / 2 : 0, Math.random() * 6, 0); scene.add(m);
     lixoNPC.push({ m, x, z, res: null }); return; }
 }
+function spawnLixoPerto(fig) {
+  if (estado !== 'jogando') return null; const g = fig.grupo.position;
+  for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 1.6, x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r;
+    if (!livre(x, z, .8) || !alcancavel(x, z) || !_segOk(g.x, g.z, x, z)) continue;
+    if (tarefas.some(t => Math.hypot(t.x - x, t.z - z) < 2.2) || Math.hypot(player.position.x - x, player.position.z - z) < 4) continue;
+    const m = modeloItem(Math.floor(Math.random() * 5)); m.scale.setScalar(1.5); m.position.set(x, .05, z); m.rotation.set(Math.random() < .5 ? Math.PI / 2 : 0, Math.random() * 6, 0); scene.add(m);
+    const l = { m, x, z, res: null }; lixoNPC.push(l); return l; }
+  return null;
+}
 function atualizarNPCs(dt) {
   for (const l of lixoNPC) l.m.visible = !modoSel && estado !== 'final';
-  if (estado === 'jogando') { npcT -= dt; if (npcT <= 0) { spawnLixoNPC(); npcT = 4 + Math.random() * 5; } }
 }
 function pontoLivreNPC(fig, dmin, dmax) { const g = fig.grupo.position;
   for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = dmin + Math.random() * (dmax - dmin), x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r;
@@ -1693,9 +1701,8 @@ function escolherBin(x, z) {
     if (_segOk(x, z, ap.x, ap.z)) return { bin: b, ap }; } return null; }
 function roteiro(fig) {   // sorteia o próximo "pedaço" de atividade, sempre alternando para não ficar repetitivo
   const g = fig.grupo.position, adol = fig.nome === 'adol', r = Math.random();
-  const cata = () => { let best = null, bd = 1e9;
-    for (const l of lixoNPC) { if (l.res) continue; const d = Math.hypot(l.x - g.x, l.z - g.z); if (d < bd && _segOk(g.x, g.z, l.x, l.z)) { bd = d; best = l; } }
-    if (!best) return null; const b = escolherBin(best.x, best.z); if (!b) return null; best.res = fig.nome;
+  const cata = () => { const best = spawnLixoPerto(fig);   // o lixo só aparece pouco antes de quem vai pegar, para não parecer lixo da tarefa
+    if (!best) return null; const b = escolherBin(best.x, best.z); if (!b) { scene.remove(best.m); lixoNPC.splice(lixoNPC.indexOf(best), 1); return null; } best.res = fig.nome;
     return [{ k: 'ir', x: best.x, z: best.z, ate: .55 }, { k: 'catar', item: best }, { k: 'ir', x: b.ap.x, z: b.ap.z, ate: .25 }, { k: 'jogar', bin: b.bin }]; };
   const passeio = () => { const p = pontoLivreNPC(fig, 3, 8); return p ? [{ k: 'ir', x: p.x, z: p.z }, { k: 'parar', dur: 2 + Math.random() * 3, acena: !adol && Math.random() < .5 }] : [{ k: 'parar', dur: 2 }]; };
   if (adol) {
