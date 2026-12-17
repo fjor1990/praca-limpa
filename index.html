@@ -180,6 +180,7 @@ const TIPOS = [
   { nome: 'orgânico', cor: 0x6b4a2a, lixeira: 'composteira' }
 ];
 const LIMITE = 16;   // raio andável
+function limitar(o) { if (o.z < -12 && o.z > -27 && Math.abs(o.x) < 13) return; const r = Math.hypot(o.x, o.z); if (r > LIMITE) { o.x *= LIMITE / r; o.z *= LIMITE / r; } }   // o morro dos arcos também é andável
 
 /* ================= CENA ================= */
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
@@ -386,14 +387,16 @@ const lixeiras = [];
   const morro = new THREE.Mesh(new THREE.ExtrudeGeometry(perfil, { depth: 44, bevelEnabled: false }), gramaC);
   morro.rotation.y = Math.PI / 2; morro.position.set(-22, 0, 0); morro.receiveShadow = true; scene.add(morro);
   // escada central que sobe o morro
-  for (let k = 0; k < 9; k++) { const e = new THREE.Mesh(new THREE.BoxGeometry(3, .3, .62), matZ(0x9a9fa4, -1)); add(e, 0, 1.75 + k * .27, -(16.8 + k * .58)); }
-  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, 6.2), matPreto); c.position.set(sx * 1.6, 3.1, -19.4); c.rotation.x = -.43; scene.add(c); }
+  for (let k = 0; k < 9; k++) { const e = new THREE.Mesh(new THREE.BoxGeometry(3, .3, .62), matZ(0x9a9fa4, -1)); add(e, 0, 1.85 + k * .29, -(16.8 + k * .58)); }
+  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, 5.6), matPreto); c.position.set(sx * 1.6, 4.25, -19.4); c.rotation.x = -.46; scene.add(c);
+    for (const zp of [-17.2, -19.4, -21.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.05, .9, .05), matPreto); p.position.set(sx * 1.6, 1.7 + (-16.4 - zp) * .49 + 1.15, zp); scene.add(p); } }
   // arcos brancos (escultura): contornos angulosos abertos, em fila sobre o morro
   const branco = matZ(0xf2f2ee, -1, { roughness: .6 });
   function arco(pts, x, z, ry, esp = .6) { const g = new THREE.Group();
     for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) + esp * .7;
       const b = new THREE.Mesh(new THREE.BoxGeometry(L, esp, esp), branco); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); b.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(b); }
-    g.rotation.y = ry; add(g, x, 4.2, z); }
+    g.rotation.y = ry; add(g, x, 4.2, z);
+    for (const q of [pts[0], pts[pts.length - 1]]) obst.push({ x: x + q[0] * Math.cos(ry), z: z - q[0] * Math.sin(ry), r: .55 }); }
   arco([[-1.6, 0], [-2.4, 3.8], [.6, 5.6], [2.2, 2.6]], -11.5, -23.5, .25);
   arco([[-1.8, 0.3], [-.4, 4.6], [2.6, 3.4], [1.2, 0], [-1.2, 2.4]], -7.2, -23, -.2);
   arco([[-1.8, 0], [-1.4, 4.5], [1.6, 4.5], [1.7, 0]], -2.6, -22.5, 0);
@@ -406,21 +409,12 @@ const lixeiras = [];
     const t = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, h * .55, 4), new THREE.MeshStandardMaterial({ color: ct, roughness: .8 })); t.rotation.y = Math.PI / 4; t.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); t.position.y = h + h * .27; g.add(t);
     const j = new THREE.Mesh(new THREE.PlaneGeometry(w * .5, h * .35), new THREE.MeshStandardMaterial({ color: 0x2f6fb8, roughness: .3 })); j.position.set(0, h * .55, d / 2 + .01); g.add(j);
     g.rotation.y = ry; g.position.set(x, y0, z); if (sombra) g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(g); return g; };
-  casa(9, -29, 11, 4, 7, 0xf2c94c, 0xb4532a, 0, 4.2, true);
+  casa(9, -29, 11, 4, 7, 0xf2c94c, 0xb4532a, 0, 4.2, true); obst.push({ x: 9, z: -29, r: 5.6 });
   // rua atrás do morro e terra vermelha na frente do letreiro
   bruto(new THREE.Mesh(new THREE.PlaneGeometry(90, 6).rotateX(-Math.PI / 2), matZ(0x6d7075, -1)), 0, 4.22, -33);
   bruto(new THREE.Mesh(new THREE.PlaneGeometry(26, 9).rotateX(-Math.PI / 2), matZ(0xb25a35, -1)), 0, .02, 20.5);
   bruto(new THREE.Mesh(new THREE.PlaneGeometry(120, 5).rotateX(-Math.PI / 2), matZ(0x70757a, -1)), 0, .03, 28);
   bruto(new THREE.Mesh(new THREE.PlaneGeometry(120, .16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2c200 })), 0, .045, 28);
-  // --- arquibancada de rampas (à direita, ao fundo): camadas cinza com grama e guarda-corpo
-  { const g = new THREE.Group(), cz = matZ(0x8a9096, -1), gz = matZ(0x4f9b3c, -1);
-    for (let i = 0; i < 7; i++) { const h = .6 + i * .62, zz = -i * 2.05;
-      const b = new THREE.Mesh(new THREE.BoxGeometry(15, h, 2), cz); b.position.set(0, h / 2, zz); g.add(b);
-      const gr = new THREE.Mesh(new THREE.BoxGeometry(15, .08, .55), gz); gr.position.set(0, h + .02, zz - .55); g.add(gr);
-      const tr = new THREE.Mesh(new THREE.BoxGeometry(15, .05, .05), matPreto); tr.position.set(0, h + 1, zz + .85); g.add(tr);
-      const tr2 = tr.clone(); tr2.position.y = h + .55; g.add(tr2);
-      for (let k = -3; k <= 3; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), matPreto); p.position.set(k * 2.4, h + .5, zz + .85); g.add(p); } }
-    g.rotation.y = .5; g.position.set(22, 0, -9); g.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); scene.add(g); }
   // --- cabines de telhado laranja com deck de madeira (à esquerda)
   for (const [x, z, ry] of [[-22, -7, .5], [-19.5, -12, .8]]) { const g = new THREE.Group();
     const c = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.7, 3.4), new THREE.MeshStandardMaterial({ color: 0x8394a5, roughness: .8 })); c.position.y = 1.35; g.add(c);
@@ -437,7 +431,7 @@ const lixeiras = [];
   { const t = new THREE.Mesh(new THREE.CylinderGeometry(.25, 1.1, 30, 4), new THREE.MeshStandardMaterial({ color: 0xb9bfc4, roughness: .6, flatShading: true })); t.position.set(20, 15, -45); t.rotation.y = Math.PI / 4; scene.add(t); }
   // --- cidadezinha nos morros: casas coloridas em volta, de longe
   const cs = [0xf4efe6, 0xf2c94c, 0xe98a8a, 0x8ec5d6, 0xd9e8c4, 0xf0a860, 0xc9b6e4], ts = [0xb4532a, 0x9b3d2e, 0xc7683a, 0x7b7f86];
-  for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, r = 38 + Math.random() * 38, x = Math.sin(a) * r, z = Math.cos(a) * r;
+  for (let i = 0; i < 16; i++) { const a = Math.random() * Math.PI * 2, r = 48 + Math.random() * 30, x = Math.sin(a) * r, z = Math.cos(a) * r;
     if (z < -20 && Math.abs(x) < 26) continue; if (x > 20 && z > -5 && z < 18) continue;
     casa(x, z, 3.5 + Math.random() * 3, 2.6 + Math.random() * 1.6, 3.5 + Math.random() * 2.5, cs[i % 7], ts[i % 4], Math.random() * 3); }
   // --- postes e bancos pela praça, lixeiras verdes
@@ -506,11 +500,12 @@ function alturaChao(x, z) {
   if (x <= xT && x >= xB && Math.abs(z - tz) <= .42) h = Math.max(h, 1.6 + (0.06 - 1.6) * (xT - x) / (xT - xB));
   for (let i = 0; i < 3; i++) { const zc = ZONAS[2].z - 3.6 - i * 1.4, lx = (12 - i * 2) / 2;   // degraus da arquibancada
     if (Math.abs(x - ZONAS[2].x) <= lx && z <= zc + .7 && z >= zc - .7) h = Math.max(h, .5 + i * .5 + (z <= zc + .15 && z >= zc - .75 ? .1 : 0)); }   // +.1 onde tem a faixa de grama
+  if (z < -16.4 && z > -36 && Math.abs(x) < 14.5) h = Math.max(h, z > -21.5 ? 1.7 + (-16.4 - z) / 5.1 * 2.5 : 4.2);   // morro dos arcos
   return h;
 }
 function livre(x, z, folga) { if (alturaChao(x, z) > .02 || alturaChao(x + .6, z) > .02 || alturaChao(x - .6, z) > .02 || alturaChao(x, z + .6) > .02 || alturaChao(x, z - .6) > .02) return false; return !(z < ZONAS[2].z - 3 && Math.abs(x) < 6.8) && Math.hypot(x, z) < LIMITE - .8 && obst.every(o => Math.hypot(o.x - x, o.z - z) > o.r + folga) && Math.abs(z) > 1.6 + folga * .5; }
 function pontoNaZona(zn, folga = .7) {
-  for (const esp of [1.2, .95, .7]) for (let k = 0; k < 300; k++) { const a = Math.random() * Math.PI * 2, r = .8 + Math.random() * (zn.i === 2 ? 5.6 : 4.2), x = zn.x + Math.sin(a) * r, z = zn.z + Math.cos(a) * r;
+  for (const esp of [3, 2.5, 2, 1.5, 1.1, .8]) for (let k = 0; k < 300; k++) { const a = Math.random() * Math.PI * 2, r = 1 + Math.sqrt(Math.random()) * (zn.i === 2 ? 6.6 : 6.2), x = zn.x + Math.sin(a) * r, z = zn.z + Math.cos(a) * r;
     if (livre(x, z, folga) && alcancavel(x, z) && tarefas.every(t => Math.hypot(t.x - x, t.z - z) > esp)) return [x, z]; }
   return [zn.x + (Math.random() - .5) * 2, zn.z + Math.sign(-zn.z || 1) * 1.5];
 }
@@ -1017,7 +1012,7 @@ function atualizarPersonagem(dt, controlavel) {
   const p = player.position, ox = p.x, oz = p.z; p.x += vel.x * dt; p.z += vel.z * dt;
   for (const o of obst) { const ddx = p.x - o.x, ddz = p.z - o.z, d = Math.hypot(ddx, ddz), m = o.r + .3; if (d < m && d > 1e-4) { p.x = o.x + ddx / d * m; p.z = o.z + ddz / d * m; } }
   for (const k in figs) { if (k === personagem || !controlavel) continue; const g = figs[k].grupo.position, d = Math.hypot(p.x - g.x, p.z - g.z); if (Math.abs(g.y - altura) < .8 && d < .65 && d > 1e-4) { p.x = g.x + (p.x - g.x) / d * .65; p.z = g.z + (p.z - g.z) / d * .65; } }
-  const r = Math.hypot(p.x, p.z); if (r > LIMITE) { p.x *= LIMITE / r; p.z *= LIMITE / r; }
+  limitar(p);
   // degrau alto demais? só passa se estiver pulando acima dele
   if (alturaChao(p.x, p.z) > altura + .56) { p.x = ox; p.z = oz; }
   const chaoAqui = alturaChao(p.x, p.z);
@@ -1181,7 +1176,7 @@ function atualizarFigurante(fig, dt) {
   const alto = alturaChao(g.x, g.z) > .05 || fig.y > .05;
   if (!alto) for (const o of obst) { const dx = g.x - o.x, dz = g.z - o.z, d = Math.hypot(dx, dz), m = o.r + .3; if (d < m && d > 1e-4) { g.x = o.x + dx / d * m; g.z = o.z + dz / d * m; } }
   if (dP < .7 && dP > 1e-4) { g.x = p.x + (g.x - p.x) / dP * .7; g.z = p.z + (g.z - p.z) / dP * .7; }
-  const r = Math.hypot(g.x, g.z); if (r > LIMITE) { g.x *= LIMITE / r; g.z *= LIMITE / r; }
+  limitar(g);
   fig.y += (alturaChao(g.x, g.z) - fig.y) * Math.min(1, dt * 12); g.y = fig.y;
   fig.grupo.rotation.y = fig.rumo;
   const a = c.acoes, mov = Math.min(1, fig.vel / (fig.vmax * .75)), ac = fig.acena > 0 ? Math.min(1, fig.acena * 3) : 0;
@@ -1208,7 +1203,7 @@ function atualizarCao(dt) {
   if (alturaChao(d.x, d.z) < .05) for (const o of obst) { const ox = d.x - o.x, oz = d.z - o.z, od = Math.hypot(ox, oz), m = o.r + .28; if (od < m && od > 1e-4) { d.x = o.x + ox / od * m; d.z = o.z + oz / od * m; } }
   const dg = Math.hypot(d.x - g.x, d.z - g.z); if (dg < .65 && dg > 1e-4) { d.x = g.x + (d.x - g.x) / dg * .65; d.z = g.z + (d.z - g.z) / dg * .65; }   // não atravessa o dono
   if (dg > 9 && !cc) caoPertoDoDono();
-  const r = Math.hypot(d.x, d.z); if (r > LIMITE) { d.x *= LIMITE / r; d.z *= LIMITE / r; }
+  limitar(d);
   d.y += (alturaChao(d.x, d.z) - d.y) * Math.min(1, dt * 12);
   const mov = Math.min(1, d.vel / 1.2);
   d.correr.setEffectiveWeight(mov); d.parado.setEffectiveWeight(1 - mov); d.correr.timeScale = .6 + d.vel * .25;
