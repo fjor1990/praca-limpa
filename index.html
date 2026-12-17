@@ -39,6 +39,11 @@ header p{margin:0;color:var(--soft)}
 #ferr i{font-style:normal;font-size:12px;color:var(--soft);display:block}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:rgba(8,30,18,.85);padding:8px 22px;border-radius:999px;font-weight:800;font-size:clamp(15px,2.2vw,22px);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #toast.on{opacity:1}
+#bSom{display:none;position:absolute;z-index:6;top:64px;right:12px;border:0;border-radius:999px;padding:6px 14px;background:rgba(8,30,18,.78);color:#fff;font:800 14px/1.2 inherit;cursor:pointer;white-space:nowrap}
+#bSom:focus-visible{outline:3px solid #fff}
+.ov:not([hidden]) ~ #bSom,.frame.final #bSom{display:block}
+#bPularFinal{position:absolute;z-index:6;bottom:16px;left:50%;transform:translateX(-50%);min-height:44px;padding:6px 22px;font-size:16px}
+#bPularFinal[hidden]{display:none}
 #ferrBotoes{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
 #ferrBotoes button{width:78px;min-height:78px;border-radius:18px;border:3px solid rgba(255,255,255,.55);background:rgba(8,30,18,.72);color:#fff;font-weight:800;font-size:12px;cursor:pointer;display:grid;place-items:center;padding:4px}
 #ferrBotoes svg{width:40px;height:40px}
@@ -70,6 +75,7 @@ header p{margin:0;color:var(--soft)}
 .ov.sel p{display:none}
 .ov:not(.sel) .escolha{display:none}
 .frame.sel .hud,.frame.sel #ferrBotoes,.frame.sel #usar,.frame.sel #bPause{display:none}
+.frame.final .hud,.frame.final #ferrBotoes,.frame.final #usar,.frame.final #bPause{display:none}
 .botoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .cta{border:0;border-radius:999px;padding:10px 30px;min-height:52px;background:var(--acc);color:#3a2306;font-weight:800;font-size:clamp(17px,2.2vw,21px);cursor:pointer;box-shadow:0 5px 0 #b8860b}
 .cta:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
@@ -92,6 +98,7 @@ header p{margin:0;color:var(--soft)}
     </div>
     <div class="hud" style="inset:auto auto 14px 74px"><div class="chip" id="ferr"><b id="ferrNome" style="font-size:18px">Mãos livres</b></div></div>
     <div id="toast"></div>
+    <button id="bPularFinal" class="cta" type="button" hidden>Continuar ⏭</button>
     <div id="stick"><i></i></div>
     <div id="ferrBotoes" role="toolbar" aria-label="Ferramentas">
       <button id="fVassoura" aria-pressed="false" title="Vassoura (1)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M33 4 L19 30" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M16 27 L25 32 L20 44 L6 37 Z" fill="#e0b85a"/><path d="M16 27 L25 32 L23 35 L14 30 Z" fill="#e23b2e"/><path d="M9 38 L8 43 M13 40 L12 45 M17 42 L16 46" stroke="#b08a3a" stroke-width="2"/></svg><span>Vassoura</span></button>
@@ -111,6 +118,7 @@ header p{margin:0;color:var(--soft)}
         <div class="botoes"><button class="cta" id="bJogar" disabled>Carregando…</button></div>
       </div>
     </div>
+    <button id="bSom" type="button" aria-label="Música">🎵 Tocar música</button>
   </div>
 </section>
 <style>
@@ -700,7 +708,7 @@ function atualizarSelecao(dt) {
     if (sel) { player.position.set(0, 0, 3.2); altura = 0; corpo.position.y = 0; sombra.position.y = .035; rumo = 0; player.rotation.y = 0; vel.set(0, 0, 0); camYaw = camYawAlvo = 0; }
     else for (const k in chars) chars[k].cena.rotation.y = 0;
   }
-  for (const k in figs) figs[k].grupo.visible = !sel && k !== personagem;
+  for (const k in figs) figs[k].grupo.visible = !sel && (k !== personagem || fin.ativo);
   cao.visible = !sel || personagem === 'tuninho';
   if (sel) for (const t of tarefas) if (t.anel) t.anel.visible = false;   // sem as setinhas na frente
   if (sel && c) c.cena.rotation.y += dt * .9;
@@ -912,10 +920,13 @@ function comecar() {
 }
 function fimDeJogo() {
   estado = 'fim'; const novo = !recorde || tempoJogo < recorde; if (novo) { recorde = tempoJogo; try { localStorage.setItem('pracaLimpaRecorde', recorde); } catch (e) {} }
-  setTimeout(() => { acao('festa');
-    $('ovT').textContent = 'Praça renovada!';
-    $('ovP').textContent = `Você deixou as 4 áreas limpas em ${fmt(tempoJogo)}.` + (novo ? ' Novo recorde!' : ` Recorde: ${fmt(recorde)}.`) + ' Obrigado por cuidar da praça de Tunas!';
-    $('bJogar').textContent = 'Jogar de novo'; $('ov').hidden = false; $('bJogar').focus({ preventScroll: true }); }, 2600);
+  fin.novo = novo; setTimeout(iniciarFinal, 1800);   // a última área acende e então começa a festa
+}
+function mostrarFim() {
+  acao('festa');
+  $('ovT').textContent = 'Praça renovada!';
+  $('ovP').textContent = `Você deixou as 4 áreas limpas em ${fmt(tempoJogo)}.` + (fin.novo ? ' Novo recorde!' : ` Recorde: ${fmt(recorde)}.`) + ' Obrigado por cuidar da praça de Tunas!';
+  $('bJogar').textContent = 'Jogar de novo'; $('ov').hidden = false; $('bJogar').focus({ preventScroll: true });
 }
 function pausar() {
   if (estado === 'jogando') { estado = 'pausa'; $('ovT').textContent = 'Pausa'; $('ovP').textContent = 'A praça espera por você.'; $('bJogar').textContent = 'Continuar'; $('ov').hidden = false; }
@@ -1109,6 +1120,7 @@ function novaRota(f) {
     : [{ x: xa, z: zf - 2.3 }, { x: xa, z: zf - 3.6 }, { x: xa, z: zf - 5, esp: 2.2, acena: true }, { x: xa, z: zf - 3.6 }, { x: xa, z: zf - 2.3 }];   // sobe a arquibancada
 }
 function atualizarFigurante(fig, dt) {
+  if (fin.ativo) return dancaFinal(fig, dt);
   const c = chars[fig.nome]; if (!c || fig.nome === personagem) return;
   fig.t += dt; const g = fig.grupo.position, p = player.position, dP = Math.hypot(p.x - g.x, p.z - g.z);
   c.mixer.timeScale = 1;
@@ -1256,9 +1268,10 @@ function virarPara(f, x, z, dt, v = 7) { const d = Math.atan2(x - f.grupo.positi
 function cenaLogica(dt) {
   const vo = figs.vo, g = vo.grupo.position, p = player.position;
   atualizarBaloes(dt);
-  if (estado !== 'jogando' || personagem !== 'tuninho' || !vo.grupo.visible) { if (cena.fase !== 'espera') cenaReset(); cena.frio = Math.max(cena.frio, 3); return; }
+  if (!fin.ativo && (estado !== 'jogando' || personagem !== 'tuninho' || !vo.grupo.visible)) { if (cena.fase !== 'espera') cenaReset(); cena.frio = Math.max(cena.frio, 3); return; }
   cena.t += dt;
   if (cena.fase === 'espera') {
+    if (fin.ativo) { cena.cao = fin.cao; if (fin.t % 1.4 < dt) caoE.festa = .5; return; }   // no final: o cãozinho pula de alegria perto da família
     cena.frio -= dt; const dP = Math.hypot(p.x - g.x, p.z - g.z);
     if (cena.frio <= 0 && dP < 3.4 && dP > 1.2 && vo.y < .05 && altura < .3 && !carregando) {
       cena.dx = (p.x - g.x) / dP; cena.dz = (p.z - g.z) / dP; cenaFase('chegar');
@@ -1301,7 +1314,7 @@ function cenaLogica(dt) {
       if (!f.perto && (dd < .9 || cena.t > 3)) { f.perto = true; f.rota = null; f.espera = 99; f.rirT = 0; balao('ha ha ha!', f.grupo, f.nome === 'pinhaldo' ? 2.15 : 1.75, '#ffffff', 2.4); }
       if (f.perto) { f.espera = 99; f.rirT += dt; virarPara(f, g.x, g.z, dt, 5);
         if (Math.floor(f.rirT * 3.2) !== Math.floor((f.rirT - dt) * 3.2)) som(330 + Math.random() * 90, .06, 'square', .025); ultimo = Math.max(ultimo, f.rirT); } else todos = false; }
-    if (!cena.riTuninho && todos) { cena.riTuninho = true; balao('he he he', player, 1.55, '#fff3b0', 2); }
+    if (!cena.riTuninho && todos) { cena.riTuninho = true; if (!fin.ativo) balao('he he he', player, 1.55, '#fff3b0', 2); }
     if ((todos && ultimo > 2.8) || cena.t > 12) { cena.riTuninho = false; cena.falar = false; cenaReset(); }
   }
 }
@@ -1372,6 +1385,111 @@ function cenaPoses(dt) {
 }
 window.__cena = cena;
 
+/* ================= MÚSICA E FINAL DANÇANTE ================= */
+// Música 1 toca na tela inicial; no fim do jogo toca o refrão de "Gesto Simples" (0:45–1:03, em loop) com a família dançando.
+const mus = { ini: new Audio('musica-inicio.mp3'), fin: new Audio('musica-final.mp3'), v: { ini: 0, fin: 0 }, lib: false, mudo: false, tLib: 0 };
+try { mus.mudo = localStorage.getItem('pracaLimpaMudo') === '1'; } catch (e) {}
+mus.ini.loop = mus.fin.loop = true; mus.ini.preload = mus.fin.preload = 'auto'; mus.ini.volume = mus.fin.volume = 0;
+const rotuloSom = () => { $('bSom').textContent = !mus.lib ? '🎵 Tocar música' : mus.mudo ? '🔇 Som desligado' : '🔊 Música ligada'; };
+function liberarSom() {   // o navegador só deixa tocar depois do primeiro toque/clique
+  if (mus.lib) return; mus.lib = true; mus.tLib = performance.now();
+  mus.ini.play().catch(() => {});
+  mus.fin.muted = true; mus.fin.play().then(() => { if (estado !== 'final') { mus.fin.pause(); mus.fin.currentTime = 0; } mus.fin.muted = false; }).catch(() => { mus.fin.muted = false; });
+  rotuloSom();
+}
+addEventListener('pointerdown', liberarSom, { capture: true }); addEventListener('keydown', liberarSom, { capture: true });
+mus.ini.play().then(() => { mus.lib = true; rotuloSom(); }).catch(() => {});   // se o navegador permitir, já começa sozinho
+$('bSom').addEventListener('click', () => { if (performance.now() - mus.tLib < 500) return; mus.mudo = !mus.mudo; try { localStorage.setItem('pracaLimpaMudo', mus.mudo ? '1' : '0'); } catch (e) {} rotuloSom(); });
+rotuloSom();
+function atualizarMusica(dt) {
+  const tIni = (estado === 'carregando' || estado === 'pronto' || estado === 'fim') && !$('ov').hidden ? .5 : 0, tFin = estado === 'final' ? .95 : 0;
+  for (const [k, alvo] of [['ini', tIni], ['fin', tFin]]) { const a = mus[k];
+    mus.v[k] += (alvo - mus.v[k]) * Math.min(1, dt * (alvo ? 2.2 : 3.5));
+    try { a.volume = mus.mudo ? 0 : Math.max(0, Math.min(1, mus.v[k])); } catch (e) {}
+    if (mus.lib) { if (alvo > 0 && a.paused) a.play().catch(() => {}); else if (!alvo && mus.v[k] < .01 && !a.paused) a.pause(); } }
+}
+const fin = { ativo: false, t: 0, gags: 0, prox: 4.5, emGag: false, novo: false, slot: {}, cao: { x: 1.9, z: 2.6, olhar: { x: .3, z: 4.6 } }, salvo: null, hz: 1 };
+const wrapA = d => Math.atan2(Math.sin(d), Math.cos(d));
+function iniciarFinal() {
+  if (estado !== 'fim' || fin.ativo) return;
+  estado = 'final'; fin.ativo = true; fin.t = 0; fin.gags = 0; fin.prox = 5; fin.emGag = false;
+  mostrarFerramenta(null); cenaReset(); usando = false;
+  fin.salvo = { camDist, camPitch };
+  laughers.splice(0, laughers.length, ...ORDEM);          // no final riem todos, menos o vovô
+  const SL = { pinhaldo: [2.7, 5.5], dona: [1.2, 5.0], tuninho: [1.9, 3.9], adol: [.3, 3.9], vo: [-1.5, 5.0] };
+  for (const k in SL) fin.slot[k] = { x: SL[k][0], z: SL[k][1] };
+  const c = chars[personagem], f = figs[personagem];       // quem você jogava também vira parte da família
+  f.grupo.add(c.cena); c.cena.position.set(0, 0, 0); c.cena.rotation.y = 0; f.grupo.position.set(player.position.x, 0, player.position.z); f.rumo = rumo; f.rota = null;
+  for (const k in figs) { const q = figs[k]; q.grupo.visible = true; q.kd = 0; q.vel = 0; q.perto = false; q.y = 0; q.grupo.position.y = 0; q.nota = 0; }
+  player.visible = false;
+  player.position.set(.3, 0, 4.6); camYaw = camYawAlvo = Math.PI; camPitch = .62;
+  camDist = THREE.MathUtils.clamp(3.3 / (Math.tan(25 * Math.PI / 180) * camera.aspect) / 1.118, 6.4, 10);
+  mus.fin.currentTime = 0; mus.v.fin = 0;
+  frame.classList.add('final'); $('bPularFinal').hidden = false; toast('Praça renovada! 🎉', 3);
+}
+function terminarFinal() {
+  if (!fin.ativo) return;
+  fin.ativo = false; fin.emGag = false; laughers.splice(0, laughers.length, 'pinhaldo', 'dona');
+  cenaReset(); cena.cao = null; cena.falar = false; cena.riTuninho = false;
+  player.visible = true; camDist = fin.salvo.camDist; camPitch = fin.salvo.camPitch;
+  escolherPersonagem(personagem);                          // devolve o personagem ao jogador
+  for (const k in figs) if (k !== personagem) { posicionarFig(figs[k]); figs[k].kd = 0; figs[k].perto = false; }
+  frame.classList.remove('final'); $('bPularFinal').hidden = true;
+  estado = 'fim'; mostrarFim();
+}
+$('bPularFinal').addEventListener('click', terminarFinal);
+function atualizarFinal(dt) {
+  if (!fin.ativo) return;
+  fin.t += dt; camYawAlvo = Math.PI + Math.sin(fin.t * .3) * .28;
+  if (cena.fase === 'espera') {
+    if (fin.emGag) { fin.emGag = false; fin.gags++; fin.prox = fin.t + 5; }
+    if (fin.gags < 2 && fin.t > fin.prox) {   // hora da cena: o cãozinho cheira os pés do vovô, bengalada, risadas
+      fin.emGag = true; const vo = figs.vo; cena.dx = 0; cena.dz = -1; cenaFase('chegar'); vo.acena = 0; vo.pausaAceno = 30;
+      for (const k of laughers) { const f = figs[k]; f.alvoRiso = { x: f.grupo.position.x, z: f.grupo.position.z }; f.perto = false; f.pausaAceno = 30; }
+    }
+    else if (fin.gags >= 2 && fin.t > 20) terminarFinal();
+  }
+  if (fin.t > 55) terminarFinal();
+}
+// dança da família (mesma coreografia da adolescente: balanço, braços para o alto e uma volta a cada 16 tempos)
+function dancaFinal(fig, dt) {
+  const c = chars[fig.nome]; if (!c) return;
+  const g = fig.grupo.position, sl = fin.slot[fig.nome], a = c.acoes, vo = fig.nome === 'vo';
+  const gag = cena.fase !== 'espera', parar = vo ? gag : (cena.fase === 'riso' && fig.perto);
+  c.mixer.timeScale = 1; for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);
+  const dx = sl.x - g.x, dz = sl.z - g.z, dist = Math.hypot(dx, dz);
+  const vAlvo = !parar && dist > .12 ? Math.min(5, 1.4 + dist * 1.6) : 0;
+  if (vAlvo > 0) { const d = wrapA(Math.atan2(dx, dz) - fig.rumo); fig.rumo += d * Math.min(1, dt * 9); }
+  fig.vel += (vAlvo - fig.vel) * Math.min(1, dt * 6);
+  if (vAlvo > 0) { const st = Math.min(dist, fig.vel * dt); g.x += dx / dist * st; g.z += dz / dist * st;
+    for (const o of obst) { const ox = g.x - o.x, oz = g.z - o.z, od = Math.hypot(ox, oz), m = o.r + .3; if (od < m && od > 1e-4) { g.x = o.x + ox / od * m; g.z = o.z + oz / od * m; } } }
+  else if (!parar && dist <= .3) fig.rumo += wrapA(Math.PI - fig.rumo) * Math.min(1, dt * 5);   // de frente para a câmera
+  fig.kd += ((!parar && dist < .25 && fig.vel < .6 ? 1 : 0) - fig.kd) * Math.min(1, dt * 4); const kd = fig.kd * (vo ? .6 : 1);
+  const b = fin.t * Math.PI * 2 * fin.hz + (vo ? .5 : 0), lado = Math.sin(b / 2), ps = Math.sin(b), fr = (fin.t * fin.hz) % 16;
+  const sm = (x, y, z) => { const k = Math.max(0, Math.min(1, (z - x) / (y - x))); return k * k * (3 - 2 * k); };
+  const alto = sm(8, 8.6, fr) * (1 - sm(10.4, 11, fr)), volta = vo ? 0 : sm(12, 16, fr) * Math.PI * 2;
+  const mov = Math.min(1, fig.vel / 2.6);
+  a.idle && a.idle.setEffectiveWeight(1 - mov); a.walk && (a.walk.setEffectiveWeight(mov), a.walk.timeScale = .5 + fig.vel * .3);
+  ['jump', 'wave', 'talk'].forEach(k => a[k] && a[k].setEffectiveWeight(0));
+  if (vo && cena.falar && a.talk) { a.talk.setEffectiveWeight(1); a.idle && a.idle.setEffectiveWeight(0); a.walk && a.walk.setEffectiveWeight(0); }
+  fig.y = 0; fig.grupo.rotation.y = fig.rumo + (volta + lado * .3) * kd; g.y = Math.abs(Math.sin(b / 2)) * .06 * kd;
+  c.cena.position.x = lado * .1 * kd;
+  c.mixer.update(dt); fig.grupo.updateMatrixWorld(true);
+  eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(fig.grupo.quaternion);
+  const o = c.ossos, g1 = 1 - alto, gm = (os, e, an) => girarMundo(os, e, an * kd);
+  gm(o.hips, eixoZ, lado * .17); gm(o.hips, eixoY, -lado * .25);
+  gm(o.spine, eixoY, lado * .4); gm(o.spine, eixoX, .05 + .04 * ps);
+  gm(o.thighL, eixoX, -.12 - .1 * Math.max(0, ps)); gm(o.shinL, eixoX, .22 + .12 * Math.max(0, ps));
+  gm(o.thighR, eixoX, -.12 - .1 * Math.max(0, -ps)); gm(o.shinR, eixoX, .22 + .12 * Math.max(0, -ps));
+  gm(o.thighL, eixoZ, .5 * Math.max(0, -lado)); gm(o.thighR, eixoZ, -.5 * Math.max(0, lado));
+  const pR = Math.sin(b), pL = Math.sin(b + Math.PI);
+  gm(o.upper_armR, eixoX, -(.35 + .4 * pR) * g1 - .3 * alto); gm(o.upper_armR, eixoZ, -(.55 * g1 + 2.7 * alto));
+  gm(o.upper_armL, eixoX, -(.35 + .4 * pL) * g1 - .3 * alto); gm(o.upper_armL, eixoZ, (.55 * g1 + 2.7 * alto));
+  gm(o.forearmR, eixoX, -(1.45 + .5 * pR) * g1 - .4 * alto); gm(o.forearmL, eixoX, -(1.45 + .5 * pL) * g1 - .4 * alto);
+  gm(o.head, eixoZ, Math.sin(b / 2 + .6) * .16); gm(o.head, eixoX, .06 * ps); gm(o.head, eixoY, -lado * .12);
+  fig.nota -= dt; if (fig.nota <= 0 && fig.kd > .6) { fig.nota = 1.1; particulas(new THREE.Vector3(g.x, g.y + 1.6 + (vo ? 0 : .3), g.z), [0xff6b9a, 0x7ad3ff, 0xffcf3f], 2, 1.1, 1.3); }
+}
+
 /* ================= FERRAMENTA NAS MÃOS ================= */
 // A cada quadro mede onde estão as mãos (ponta dos antebraços) e encaixa a ferramenta nelas.
 const maoD = new THREE.Vector3(), maoE = new THREE.Vector3(), _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -1429,8 +1547,9 @@ function quadro() {
   const dt = Math.min(.05, relogio.getDelta());
   if (carregado) {
     if (estado === 'jogando') { tempoJogo += dt; $('hTempo').textContent = fmt(tempoJogo); atualizarTarefas(dt); }
-    else pintar(estado === 'fim' ? 1 : 0);
-    atualizarPersonagem(dt, estado === 'jogando');
+    else pintar(estado === 'fim' || estado === 'final' ? 1 : 0);
+    if (!fin.ativo) atualizarPersonagem(dt, estado === 'jogando');
+    atualizarFinal(dt);
     cenaLogica(dt);
     for (const k in figs) atualizarFigurante(figs[k], dt);
     atualizarCao(dt);
@@ -1438,6 +1557,7 @@ function quadro() {
     atualizarSeta();
     atualizarSelecao(dt);
   }
+  atualizarMusica(dt);
   for (let i = flocos.length - 1; i >= 0; i--) { const f = flocos[i]; f.vida -= dt; f.v.y -= 8 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * 9; f.m.scale.setScalar(Math.max(.05, f.vida / f.max));
     if (f.vida <= 0) { scene.remove(f.m); flocos.splice(i, 1); } }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
@@ -1464,7 +1584,7 @@ Promise.all([
   $('bJogar').disabled = false; $('bJogar').textContent = 'Começar';
   if (recorde) $('ovP').textContent += ` Seu recorde: ${fmt(recorde)}.`;
 }).catch(err => { console.error(err); $('bJogar').textContent = 'Não foi possível carregar'; });
-window.__V3 = THREE.Vector3; window.__dbg = { pintar, caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
+window.__V3 = THREE.Vector3; window.__dbg = { pintar, fimDeJogo, fin, terminarFinal, mus, caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
 </script>
 </body>
 </html>
