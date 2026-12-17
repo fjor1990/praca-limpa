@@ -218,8 +218,11 @@ const mat = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 const grama = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#5fa443'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2200; i++) { g.fillStyle = `hsl(${95 + Math.random() * 20},${45 + Math.random() * 20}%,${30 + Math.random() * 18}%)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } }, 40);
 const chao = new THREE.Mesh(new THREE.CircleGeometry(140, 48).rotateX(-Math.PI / 2), matZ(0xffffff, -1, { map: grama })); chao.receiveShadow = true; scene.add(chao);
-const pisoT = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#b9b2a6'; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = `hsl(38,${10 + Math.random() * 6}%,${80 + Math.random() * 8}%)`; g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); } }, 14);
+const pisoT = texCanvas(256, 256, (g, w, h) => { g.fillStyle = '#8f7e6c'; g.fillRect(0, 0, w, h);   // bloquete em espinha de peixe: células de 16px, tijolo 2x1
+  const u = 16, n = w / u, tom = () => `hsl(${24 + Math.random() * 10},${22 + Math.random() * 12}%,${62 + Math.random() * 10}%)`;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const m = (i + j) % 4;
+    if (m === 0) { g.fillStyle = tom(); g.fillRect(i * u + 1, j * u + 1, 2 * u - 2, u - 2); }
+    else if (m === 2) { g.fillStyle = tom(); g.fillRect(i * u + 1, j * u + 1, u - 2, 2 * u - 2); } } }, 21);
 const praca = new THREE.Mesh(new THREE.CircleGeometry(LIMITE + .8, 64).rotateX(-Math.PI / 2), matZ(0xffffff, -1, { map: pisoT })); praca.position.y = .01; praca.receiveShadow = true; scene.add(praca);
 
 // --- ZONAS: cada uma com centro, nome e o que precisa ser feito
@@ -244,6 +247,7 @@ function araucaria(x, z, s = 1) { const g = new THREE.Group();
   add(g, x, 0, z); obst.push({ x, z, r: .4 * s }); }
 const coresCopa = [0x3f8a3a, 0x4f9b3c, 0xd2692f, 0xe49a2a, 0x2f7a35];
 for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + .06, r = LIMITE + 3 + Math.random() * 5;
+  { const tx = Math.sin(a) * r, tz = Math.cos(a) * r; if ((tz < -13 && Math.abs(tx) < 19) || (tx > 15 && tz < -4 && tz > -30) || (tx < -15 && tz < -2 && tz > -16) || (tz > 17 && Math.abs(tx) < 14)) continue; }
   i % 4 === 0 ? araucaria(Math.sin(a) * r, Math.cos(a) * r, .9 + Math.random() * .3) : arvore(Math.sin(a) * r, Math.cos(a) * r, coresCopa[i % 5], 1 + Math.random() * .4); }
 for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, r = 85 + Math.random() * 15, h = 16 + Math.random() * 22;
   const m = new THREE.Mesh(new THREE.ConeGeometry(14 + Math.random() * 10, h, 6), matZ(i % 3 ? 0x6f8f6a : 0x8a9a88, -1, { flatShading: true })); m.position.set(Math.sin(a) * r, h / 2 - 1, Math.cos(a) * r); scene.add(m); }
@@ -252,13 +256,17 @@ for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, r = 85 + Math.ran
 let coracao = null;
 function letreiro(fonte) {
   const z = ZONAS[0], g = new THREE.Group(), branco = matZ(0xf7f7f2, 0, { roughness: .5 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(8.6, .5, 1.25), matZ(0x8e949a, 0)); base.position.set(.1, .25, .12); g.add(base);
+  const L = new THREE.Group(); L.position.y = .5; g.add(L);
   const txt = (s, y, x0) => { const geo = new TextGeometry(s, { font: fonte, size: .9, height: .32, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 4 });
-    geo.computeBoundingBox(); const m = new THREE.Mesh(geo, branco); m.position.set(x0, y, 0); g.add(m); return geo.boundingBox; };
+    geo.computeBoundingBox(); const m = new THREE.Mesh(geo, branco); m.position.set(x0, y, 0); L.add(m); return geo.boundingBox; };
   txt('TUNAS', 1.2, -3.4); const bb = txt('DO PARANA', 0, -3.1);
-  const ac = new THREE.Mesh(new THREE.BoxGeometry(.11, .38, .28), branco); ac.position.set(-3.1 + bb.max.x - .4, 1.07, .16); ac.rotation.z = -.8; g.add(ac);
-  const s = new THREE.Shape(); s.moveTo(0, -.55); s.bezierCurveTo(-.9, .1, -.55, .75, 0, .35); s.bezierCurveTo(.55, .75, .9, .1, 0, -.55);
-  coracao = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .32, bevelSize: .05, bevelThickness: .05, bevelSegments: 3 }), matZ(0xe02424, 0, { roughness: .4, emissive: 0xff2020, emissiveIntensity: .5 }));
-  coracao.scale.setScalar(1.2); coracao.position.set(2.5, 1.7, 0); g.add(coracao);
+  const ac = new THREE.Mesh(new THREE.BoxGeometry(.11, .38, .28), branco); ac.position.set(-3.1 + bb.max.x - .4, 1.07, .16); ac.rotation.z = -.8; L.add(ac);
+  const hp = k => { const p = new THREE.Path(); p.moveTo(0, -.55 * k + (k < 1 ? .12 : 0)); const y0 = k < 1 ? .12 : 0;
+    p.bezierCurveTo(-.9 * k, .1 * k + y0, -.55 * k, .75 * k + y0, 0, .35 * k + y0); p.bezierCurveTo(.55 * k, .75 * k + y0, .9 * k, .1 * k + y0, 0, -.55 * k + y0); return p; };
+  const s = new THREE.Shape(hp(1).getPoints(24)); s.holes.push(new THREE.Path(hp(.62).getPoints(24)));
+  coracao = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .32, bevelSize: .04, bevelThickness: .04, bevelSegments: 2 }), matZ(0xe02424, 0, { roughness: .4, emissive: 0xff2020, emissiveIntensity: .5 }));
+  coracao.scale.setScalar(1.35); coracao.position.set(2.5, 1.75, 0); L.add(coracao);
   g.rotation.y = Math.PI; add(g, z.x, 0, z.z + 1.6);
   for (let x = -3.3; x <= 3.5; x += .8) obst.push({ x: z.x - x, z: z.z + 1.6, r: .5 });
 }
@@ -292,15 +300,43 @@ function parquinho() {
   const es = new THREE.Mesh(new THREE.BoxGeometry(.8, .07, 3.2), matZ(0xf2c200, 1)); es.position.set(0, .8, 2.4); es.rotation.x = .5; t.add(es);
   t.rotation.y = -Math.PI / 2; add(t, z.x + 1, 0, z.z + 1.8); // sem obstáculo: a torre e o escorregador são "chão alto" (veja alturaChao)
 }
-// --- ZONA 2: fonte (a água liga quando a área fica limpa) e arquibancadas
+// --- peças de cenário: pedra ardósia, banco de concreto em "U", poste de globo
+const ardosiaT = texCanvas(128, 128, (g, w, h) => { g.fillStyle = '#3b2e2a'; g.fillRect(0, 0, w, h); const c = ['#7a4a35', '#5a4a52', '#3f4a5c', '#b06a3a', '#6a5a4a', '#8a5a3a'];
+  for (let y = 0; y < h; y += 16) { let x = -Math.random() * 30; while (x < w) { const bw = 20 + Math.random() * 30; g.fillStyle = c[Math.floor(Math.random() * 6)]; g.fillRect(x + 1, y + 1, bw - 2, 14); x += bw; } } }, 1);
+const geoGlobo = new THREE.SphereGeometry(.24, 16, 12), matGlobo = new THREE.MeshStandardMaterial({ color: 0xfafaf2, emissive: 0xfff0c8, emissiveIntensity: .45, roughness: .4 }), matPreto = new THREE.MeshStandardMaterial({ color: 0x1c1f24, roughness: .6 });
+function poste(x, y, z, h = 3.3) { const g = new THREE.Group();
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.045, .06, h, 8), matPreto); p.position.y = h / 2; g.add(p);
+  const gl = new THREE.Mesh(geoGlobo, matGlobo); gl.position.set(.26, h + .08, 0); g.add(gl);
+  const br = new THREE.Mesh(new THREE.TorusGeometry(.26, .03, 6, 10, Math.PI / 2), matPreto); br.position.set(0, h - .18, 0); br.rotation.z = 0; br.rotation.set(0, 0, 0); g.add(br);
+  g.rotation.y = Math.random() * 6; add(g, x, y, z); }
+function banco(x, y, z, ry) { const g = new THREE.Group(), m = matZ(0xa9aeb2, -1);
+  const t = new THREE.Mesh(new THREE.BoxGeometry(1.7, .14, .5), m); t.position.y = .45; g.add(t);
+  for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.2, .4, .5), m); l.position.set(sx * .75, .2, 0); g.add(l); }
+  g.rotation.y = ry; add(g, x, y, z); }
+function lixeiraVerde(x, z) { const g = new THREE.Group(), v = matZ(0x2c8a4e, -1, { roughness: .5 });
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), v); p.position.set(sx * .3, .5, 0); g.add(p); }
+  const tp = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .05), v); tp.position.y = 1; g.add(tp);
+  const pa = new THREE.Mesh(new THREE.BoxGeometry(.5, .4, .04), matZ(0x6fbf86, -1)); pa.position.y = .3; g.add(pa);
+  const sc = new THREE.Mesh(new THREE.CylinderGeometry(.24, .2, .35, 10), mat(0x22252b)); sc.position.y = .72; g.add(sc);
+  g.rotation.y = Math.random() * 6.28; add(g, x, 0, z); obst.push({ x, z, r: .35 }); }
+// --- ZONA 2: fonte (a água liga quando a área fica limpa) e terraços
 let agua = null, jato = null;
 function fonte() {
   const z = ZONAS[2];
   const b = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.2, .5, 32), matZ(0xd9d4ca, 2)); add(b, z.x, .25, z.z); obst.push({ x: z.x, z: z.z, r: 2.3 });
   agua = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, .05, 32), new THREE.MeshStandardMaterial({ color: 0x5ec4f0, roughness: .1, transparent: true, opacity: 0 })); agua.position.set(z.x, .3, z.z); scene.add(agua);
   jato = new THREE.Mesh(new THREE.CylinderGeometry(.07, .24, 2, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0, roughness: .1 })); jato.position.set(z.x, 1.3, z.z); scene.add(jato);
-  for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(12 - i * 2, .5, 1.4), matZ(0xc8c3b8, 2)); add(d, z.x, .25 + i * .5, z.z - 3.6 - i * 1.4);
-    const gr = new THREE.Mesh(new THREE.BoxGeometry(12 - i * 2, .1, .9), matZ(0x4f9b3c, 2)); add(gr, z.x, .55 + i * .5, z.z - 3.9 - i * 1.4); }
+  for (let i = 0; i < 3; i++) {
+    const w = 12 - i * 2, h = .5 + i * .5, zc = z.z - 3.6 - i * 1.4;
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(w, h - .08, 1.4), matZ(0x7f858b, 2)); add(corpo, z.x, (h - .08) / 2, zc);
+    const verde = new THREE.Mesh(new THREE.BoxGeometry(w, h - .08, .08), matZ(0x1f6b43, 2)); add(verde, z.x, (h - .08) / 2, zc + .74);
+    const pedra = new THREE.Mesh(new THREE.BoxGeometry(w * .36, h - .08, .1), matZ(0xffffff, 2, { map: ardosiaT })); add(pedra, z.x, (h - .08) / 2, zc + .78);
+    const laje = new THREE.Mesh(new THREE.BoxGeometry(w + .1, .08, 1.5), matZ(0xc9cbc9, 2)); add(laje, z.x, h - .04, zc);
+    const gr = new THREE.Mesh(new THREE.BoxGeometry(w, .1, .9), matZ(0x4f9b3c, 2)); add(gr, z.x, .55 + i * .5, zc - .3);
+    for (const sx of [-1, 1]) { banco(z.x + sx * (w / 2 - .9), h, zc + .2, 0); obst.push({ x: z.x + sx * (w / 2 - .9), z: zc + .2, r: .5 });
+      poste(z.x + sx * (w / 2 + .35), 0, zc, h + 2.7); }
+  }
+  // espelho d'água curvo encostado no muro de pedra e lâmina d'água
   // a arquibancada também é chão alto: dá para subir degrau por degrau
 }
 // --- ZONA 3: mesas de jogos com tabuleiro
@@ -339,6 +375,77 @@ const lixeiras = [];
     g.add(corpo, tampa, rot);
     const x = -3.2 + i * 1.6; add(g, x, .16, 0); lixeiras.push({ tipo: i, x, z: 0, g }); obst.push({ x, z: 0, r: .68 });
   });
+}
+
+/* ================= CENÁRIO REAL: morro com arcos, rampas, cabines, casas e rua ================= */
+{
+  const bruto = (m, x, y, z) => { m.position.set(x, y, z); scene.add(m); return m; };   // fundo distante: sem sombra
+  const gramaC = matZ(0xffffff, -1, { map: grama });
+  // --- morro atrás dos terraços (só cenário, fora do raio andável)
+  const perfil = new THREE.Shape(); perfil.moveTo(16.4, 0); perfil.lineTo(16.4, 1.7); perfil.lineTo(21.5, 4.2); perfil.lineTo(36, 4.2); perfil.lineTo(36, 0);
+  const morro = new THREE.Mesh(new THREE.ExtrudeGeometry(perfil, { depth: 44, bevelEnabled: false }), gramaC);
+  morro.rotation.y = Math.PI / 2; morro.position.set(-22, 0, 0); morro.receiveShadow = true; scene.add(morro);
+  // escada central que sobe o morro
+  for (let k = 0; k < 9; k++) { const e = new THREE.Mesh(new THREE.BoxGeometry(3, .3, .62), matZ(0x9a9fa4, -1)); add(e, 0, 1.75 + k * .27, -(16.8 + k * .58)); }
+  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, 6.2), matPreto); c.position.set(sx * 1.6, 3.1, -19.4); c.rotation.x = -.43; scene.add(c); }
+  // arcos brancos (escultura): contornos angulosos abertos, em fila sobre o morro
+  const branco = matZ(0xf2f2ee, -1, { roughness: .6 });
+  function arco(pts, x, z, ry, esp = .6) { const g = new THREE.Group();
+    for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) + esp * .7;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(L, esp, esp), branco); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); b.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(b); }
+    g.rotation.y = ry; add(g, x, 4.2, z); }
+  arco([[-1.6, 0], [-2.4, 3.8], [.6, 5.6], [2.2, 2.6]], -11.5, -23.5, .25);
+  arco([[-1.8, 0.3], [-.4, 4.6], [2.6, 3.4], [1.2, 0], [-1.2, 2.4]], -7.2, -23, -.2);
+  arco([[-1.8, 0], [-1.4, 4.5], [1.6, 4.5], [1.7, 0]], -2.6, -22.5, 0);
+  arco([[-1.4, 0], [-.4, 4.4], [2.4, 5.2], [3.1, 1.2], [.2, 2.8]], 2.6, -23.5, .3);
+  arco([[-1.6, 0], [-1.9, 4.8], [1.5, 4.6], [2.2, 0.4]], 7.8, -22.5, -.15);
+  arco([[-1.5, 0], [-.8, 3.9], [2.4, 4.3], [1.9, 0.6], [-.9, 1.6]], 12.2, -24, .2);
+  // casa amarela atrás dos arcos, telhado de barro
+  const casa = (x, z, w, h, d, cp, ct, ry = 0, y0 = 0, sombra = false) => { const g = new THREE.Group();
+    const c = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: cp, roughness: .9 })); c.position.y = h / 2; g.add(c);
+    const t = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, h * .55, 4), new THREE.MeshStandardMaterial({ color: ct, roughness: .8 })); t.rotation.y = Math.PI / 4; t.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); t.position.y = h + h * .27; g.add(t);
+    const j = new THREE.Mesh(new THREE.PlaneGeometry(w * .5, h * .35), new THREE.MeshStandardMaterial({ color: 0x2f6fb8, roughness: .3 })); j.position.set(0, h * .55, d / 2 + .01); g.add(j);
+    g.rotation.y = ry; g.position.set(x, y0, z); if (sombra) g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(g); return g; };
+  casa(9, -29, 11, 4, 7, 0xf2c94c, 0xb4532a, 0, 4.2, true);
+  // rua atrás do morro e terra vermelha na frente do letreiro
+  bruto(new THREE.Mesh(new THREE.PlaneGeometry(90, 6).rotateX(-Math.PI / 2), matZ(0x6d7075, -1)), 0, 4.22, -33);
+  bruto(new THREE.Mesh(new THREE.PlaneGeometry(26, 9).rotateX(-Math.PI / 2), matZ(0xb25a35, -1)), 0, .02, 20.5);
+  bruto(new THREE.Mesh(new THREE.PlaneGeometry(120, 5).rotateX(-Math.PI / 2), matZ(0x70757a, -1)), 0, .03, 28);
+  bruto(new THREE.Mesh(new THREE.PlaneGeometry(120, .16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2c200 })), 0, .045, 28);
+  // --- arquibancada de rampas (à direita, ao fundo): camadas cinza com grama e guarda-corpo
+  { const g = new THREE.Group(), cz = matZ(0x8a9096, -1), gz = matZ(0x4f9b3c, -1);
+    for (let i = 0; i < 7; i++) { const h = .6 + i * .62, zz = -i * 2.05;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(15, h, 2), cz); b.position.set(0, h / 2, zz); g.add(b);
+      const gr = new THREE.Mesh(new THREE.BoxGeometry(15, .08, .55), gz); gr.position.set(0, h + .02, zz - .55); g.add(gr);
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(15, .05, .05), matPreto); tr.position.set(0, h + 1, zz + .85); g.add(tr);
+      const tr2 = tr.clone(); tr2.position.y = h + .55; g.add(tr2);
+      for (let k = -3; k <= 3; k++) { const p = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), matPreto); p.position.set(k * 2.4, h + .5, zz + .85); g.add(p); } }
+    g.rotation.y = .5; g.position.set(22, 0, -9); g.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); scene.add(g); }
+  // --- cabines de telhado laranja com deck de madeira (à esquerda)
+  for (const [x, z, ry] of [[-22, -7, .5], [-19.5, -12, .8]]) { const g = new THREE.Group();
+    const c = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.7, 3.4), new THREE.MeshStandardMaterial({ color: 0x8394a5, roughness: .8 })); c.position.y = 1.35; g.add(c);
+    const t = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.3, 4), new THREE.MeshStandardMaterial({ color: 0xe08a3c, roughness: .7 })); t.rotation.y = Math.PI / 4; t.position.y = 3.3; g.add(t);
+    const dk = new THREE.Mesh(new THREE.BoxGeometry(5, .35, 3.2), new THREE.MeshStandardMaterial({ color: 0xa8743d, roughness: .9 })); dk.position.set(2.5, .17, 1.4); g.add(dk);
+    const j = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.2), new THREE.MeshStandardMaterial({ color: 0x2a2f36 })); j.position.set(0, 1.5, 1.71); g.add(j);
+    g.rotation.y = ry; g.position.set(x, 0, z); g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); scene.add(g); }
+  // --- prédio verde com blocos vazados laranja (lado direito, perto do letreiro)
+  { const g = new THREE.Group(), pr = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: .9 })); pr.position.y = 4; g.add(pr);
+    const vd = new THREE.Mesh(new THREE.BoxGeometry(9.1, 2.2, 6.1), new THREE.MeshStandardMaterial({ color: 0x1d6b3a, roughness: .8 })); vd.position.y = 6.9; g.add(vd);
+    for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshStandardMaterial({ color: 0xd9782f, roughness: .8 })); b.position.set(-2.8 + k * 2.8, 3.4, 3.02); g.add(b); }
+    g.position.set(27, 0, 10); g.rotation.y = -.5; scene.add(g); }
+  // --- torre de telecom, ao fundo
+  { const t = new THREE.Mesh(new THREE.CylinderGeometry(.25, 1.1, 30, 4), new THREE.MeshStandardMaterial({ color: 0xb9bfc4, roughness: .6, flatShading: true })); t.position.set(20, 15, -45); t.rotation.y = Math.PI / 4; scene.add(t); }
+  // --- cidadezinha nos morros: casas coloridas em volta, de longe
+  const cs = [0xf4efe6, 0xf2c94c, 0xe98a8a, 0x8ec5d6, 0xd9e8c4, 0xf0a860, 0xc9b6e4], ts = [0xb4532a, 0x9b3d2e, 0xc7683a, 0x7b7f86];
+  for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, r = 38 + Math.random() * 38, x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (z < -20 && Math.abs(x) < 26) continue; if (x > 20 && z > -5 && z < 18) continue;
+    casa(x, z, 3.5 + Math.random() * 3, 2.6 + Math.random() * 1.6, 3.5 + Math.random() * 2.5, cs[i % 7], ts[i % 4], Math.random() * 3); }
+  // --- postes e bancos pela praça, lixeiras verdes
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = Math.sin(a) * 15.2, z = Math.cos(a) * 15.2;
+    if ((z < -11 && Math.abs(x) < 9) || (z > 10 && Math.abs(x) < 6)) continue; poste(x, 0, z, 3.4); obst.push({ x, z, r: .15 }); }
+  for (let k = 0; k < 8; k++) { const a = (22.5 + k * 45) * Math.PI / 180, x = Math.sin(a) * 13, z = Math.cos(a) * 13;
+    if (z < -10 && Math.abs(x) < 9) continue; banco(x, 0, z, Math.atan2(-x, -z)); obst.push({ x, z, r: .9 }); }
+  for (const [x, z] of [[7, 5.6], [-7, -5.5], [-6.2, 7.8], [6.4, -7.2]]) lixeiraVerde(x, z);
 }
 
 /* ================= TAREFAS: SUJEIRA, LIXO, PLANTAS ================= */
@@ -1362,7 +1469,7 @@ Promise.all([
   $('bJogar').disabled = false; $('bJogar').textContent = 'Começar';
   if (recorde) $('ovP').textContent += ` Seu recorde: ${fmt(recorde)}.`;
 }).catch(err => { console.error(err); $('bJogar').textContent = 'Não foi possível carregar'; });
-window.__V3 = THREE.Vector3; window.__dbg = { caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
+window.__V3 = THREE.Vector3; window.__dbg = { pintar, caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
 </script>
 </body>
 </html>
