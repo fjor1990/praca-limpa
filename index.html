@@ -322,12 +322,13 @@ function banco(x, y, z, ry) { const g = new THREE.Group(), m = matZ(0xa9aeb2, -1
   const t = new THREE.Mesh(new THREE.BoxGeometry(1.7, .14, .5), m); t.position.y = .45; g.add(t);
   for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.2, .4, .5), m); l.position.set(sx * .75, .2, 0); g.add(l); }
   g.rotation.y = ry; add(g, x, y, z); }
-function lixeiraVerde(x, z) { const g = new THREE.Group(), v = matZ(0x2c8a4e, -1, { roughness: .5 });
+const binsComuns = [];   // lixeiras comuns da praça (cinza, sem cor): os personagens jogam o lixo aqui
+function lixeiraVerde(x, z) { const g = new THREE.Group(), v = matZ(0x6d7378, -1, { roughness: .5 });
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.05, 1, .05), v); p.position.set(sx * .3, .5, 0); g.add(p); }
   const tp = new THREE.Mesh(new THREE.BoxGeometry(.65, .05, .05), v); tp.position.y = 1; g.add(tp);
-  const pa = new THREE.Mesh(new THREE.BoxGeometry(.5, .4, .04), matZ(0x6fbf86, -1)); pa.position.y = .3; g.add(pa);
+  const pa = new THREE.Mesh(new THREE.BoxGeometry(.5, .4, .04), matZ(0x9aa0a5, -1)); pa.position.y = .3; g.add(pa);
   const sc = new THREE.Mesh(new THREE.CylinderGeometry(.24, .2, .35, 10), mat(0x22252b)); sc.position.y = .72; g.add(sc);
-  g.rotation.y = Math.random() * 6.28; add(g, x, 0, z); obst.push({ x, z, r: .35 }); }
+  g.rotation.y = Math.random() * 6.28; add(g, x, 0, z); obst.push({ x, z, r: .35 }); binsComuns.push({ x, z }); }
 // --- ZONA 2: fonte (a água liga quando a área fica limpa) e terraços
 let agua = null, jato = null;
 function fonte() {
@@ -447,7 +448,7 @@ const lixeiras = [];
     if ((z < -11 && Math.abs(x) < 9) || (z > 10 && Math.abs(x) < 6)) continue; poste(x, 0, z, 3.4); obst.push({ x, z, r: .15 }); }
   for (let k = 0; k < 8; k++) { const a = (22.5 + k * 45) * Math.PI / 180, x = Math.sin(a) * 13, z = Math.cos(a) * 13;
     if (z < -10 && Math.abs(x) < 9) continue; banco(x, 0, z, Math.atan2(-x, -z)); obst.push({ x, z, r: .9 }); }
-  for (const [x, z] of [[7, 5.6], [-7, -5.5], [-6.2, 7.8], [6.4, -7.2]]) lixeiraVerde(x, z);
+  for (const [x, z] of [[7, 5.6], [-7, -5.5], [-6.2, 7.8], [6.4, -7.2], [-11.5, -3], [11.5, -7.5], [3.2, -5.2]]) lixeiraVerde(x, z);
 }
 
 /* ================= TAREFAS: SUJEIRA, LIXO, PLANTAS ================= */
@@ -916,7 +917,7 @@ function comecar() {
   try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
   if (carregando) scene.remove(carregando.obj); criarTarefas(); carregando = null; mostrarFerramenta(null);
   tempoJogo = 0; player.position.set(0, 0, 3.2); rumo = 0; vel.set(0, 0, 0); camYaw = camYawAlvo = 0;
-  estado = 'jogando'; $('ov').hidden = true; atualizarHUD(); toast('Siga a seta até a primeira sujeira!', 2.4);
+  npcReset(); estado = 'jogando'; $('ov').hidden = true; atualizarHUD(); toast('Siga a seta até a primeira sujeira!', 2.4);
 }
 function fimDeJogo() {
   estado = 'fim'; const novo = !recorde || tempoJogo < recorde; if (novo) { recorde = tempoJogo; try { localStorage.setItem('pracaLimpaRecorde', recorde); } catch (e) {} }
@@ -1076,7 +1077,7 @@ function montarCao(gltf) {
 function donoDoCao() { return personagem === 'tuninho' ? { p: player.position, r: rumo } : { p: figs.tuninho.grupo.position, r: figs.tuninho.rumo }; }
 function caoPertoDoDono() { const d = donoDoCao(); caoE.rumo = d.r; caoE.x = d.p.x - Math.cos(d.r) * .9; caoE.z = d.p.z + Math.sin(d.r) * .9; caoE.y = alturaChao(caoE.x, caoE.z); caoE.vel = 0; }
 const figs = {};
-const CASA = { pinhaldo: { x: -5.5, z: 5 }, dona: { x: 5.5, z: 5 }, vo: { x: -6, z: -3.5 } };   // onde cada um passeia
+const CASA = { pinhaldo: { x: -5.5, z: 5 }, dona: { x: 5.5, z: 5 }, vo: { x: -6, z: -3.5 }, adol: { x: -4, z: -4.5 } };   // onde cada um passeia
 const RITMO = { pinhaldo: 1.15, dona: 1.0, vo: .55 };
 for (const k of Object.keys(ELENCO)) {
   const f = figs[k] = { grupo: new THREE.Group(), nome: k, modo: k === 'tuninho' ? 'corre' : k === 'adol' ? 'danca' : 'passeia', casa: CASA[k], vmax: k === 'tuninho' ? 1.9 : RITMO[k] || 1.15,
@@ -1086,8 +1087,9 @@ for (const k of Object.keys(ELENCO)) {
 }
 // põe o figurante no seu lugar de partida
 function posicionarFig(f) {
-  f.rota = null; f.alvo = null; f.vel = 0; f.acena = 0; f.y = 0;
-  if (f.modo === 'danca') {   // começa no degrau do meio da arquibancada, já andando
+  f.rota = null; f.alvo = null; f.vel = 0; f.acena = 0; f.y = 0; f.fila = []; f.passo = null; f.carga = null;
+  if (f.modo === 'casal' && f.nome === 'dona') { f.grupo.position.set(CASA.pinhaldo.x + .9, 0, CASA.pinhaldo.z); f.rumo = 0; }
+  else if (f.modo === 'danca') {   // começa no degrau do meio da arquibancada, já andando
     const zD = ZONAS[2].z - 5; f.grupo.position.set(-3.5, .99, zD); f.rumo = Math.PI / 2; f.dEst = 'anda'; f.dX = 3.2; f.dT = 0; f.kd = 0; f.y = alturaChao(-3.5, zD);
   } else if (f.modo === 'corre') { f.grupo.position.set(ZONAS[1].x + 1 - 4.4, 0, ZONAS[1].z + 1.8); f.rumo = Math.PI / 2; }
   else { f.grupo.position.set(f.casa.x, 0, f.casa.z); f.rumo = Math.random() * 6; }
@@ -1096,7 +1098,7 @@ function posicionarFig(f) {
 function escolherPersonagem(p) {
   if (!chars[p]) p = 'tuninho';
   const anterior = personagem;
-  personagem = p; try { localStorage.setItem('tuninhoPersonagem', p); } catch (e) {}
+  personagem = p; definirPapeis(); try { localStorage.setItem('tuninhoPersonagem', p); } catch (e) {}
   for (const k in chars) {
     const c = chars[k]; c.cena.position.x = 0; c.cena.rotation.y = 0; c.cena.visible = true; c.w = null;
     for (const b in c.rest) c.ossos[b].quaternion.copy(c.rest[b]);
@@ -1122,6 +1124,7 @@ function novaRota(f) {
 function atualizarFigurante(fig, dt) {
   if (fin.ativo) return dancaFinal(fig, dt);
   const c = chars[fig.nome]; if (!c || fig.nome === personagem) return;
+  if (fig.modo === 'casal' || fig.modo === 'lixo') return atualizarNPC(fig, c, dt);
   fig.t += dt; const g = fig.grupo.position, p = player.position, dP = Math.hypot(p.x - g.x, p.z - g.z);
   c.mixer.timeScale = 1;
   for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);   // evita acumular as rotações extras (clips que não animam todos os ossos)
@@ -1261,7 +1264,7 @@ const laughers = ['pinhaldo', 'dona'];
 function cenaFase(f) { cena.fase = f; cena.t = 0; }
 function cenaReset() {
   cena.fase = 'espera'; cena.t = 0; cena.frio = 30; cena.cao = null; cena.falar = false; cena.acertou = false; cena.kHit = 0; cena.riso = [];
-  for (const k of laughers) { const f = figs[k]; if (f.vmax0) { f.vmax = f.vmax0; f.vmax0 = 0; } f.espera = 1; f.rota = null; f.perto = false; }
+  for (const k of laughers) { const f = figs[k]; if (f.vmax0) { f.vmax = f.vmax0; f.vmax0 = 0; } if (f.modoGuarda) { f.modo = f.modoGuarda; f.modoGuarda = null; f.passo = null; f.fila = []; } f.espera = 1; f.rota = null; f.perto = false; }
   figs.vo.espera = 1; bengalaApoio();
 }
 function virarPara(f, x, z, dt, v = 7) { const d = Math.atan2(x - f.grupo.position.x, z - f.grupo.position.z) - f.rumo; f.rumo += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * v); }
@@ -1278,7 +1281,7 @@ function cenaLogica(dt) {
       vo.acena = 0; vo.pausaAceno = 30;
       laughers.forEach((k, i) => { const f = figs[k];   // os outros vêm ver: um de cada lado do vô, onde dá para enxergar da câmera
         const lado = i ? -1 : 1, tx = g.x - cena.dz * 2.3 * lado - cena.dx * 1.0, tz = g.z + cena.dx * 2.3 * lado - cena.dz * 1.0;
-        f.vmax0 = f.vmax0 || f.vmax; f.vmax = 2.7; f.pausaAceno = 30; f.acena = 0; f.espera = 0; f.perto = false; f.alvoRiso = { x: tx, z: tz };
+        if (f.modo !== 'passeia') { f.modoGuarda = f.modo; f.modo = 'passeia'; } f.vmax0 = f.vmax0 || f.vmax; f.vmax = 2.7; f.pausaAceno = 30; f.acena = 0; f.espera = 0; f.perto = false; f.alvoRiso = { x: tx, z: tz };
         f.rota = [{ x: tx, z: tz }]; f.rotaI = 0; f.rotaT = 0; });
     }
     return;
@@ -1413,14 +1416,16 @@ const wrapA = d => Math.atan2(Math.sin(d), Math.cos(d));
 function iniciarFinal() {
   if (estado !== 'fim' || fin.ativo) return;
   estado = 'final'; fin.ativo = true; fin.t = 0; fin.gags = 0; fin.prox = 5; fin.emGag = false;
-  mostrarFerramenta(null); cenaReset(); usando = false;
+  mostrarFerramenta(null); npcReset(); cenaReset(); usando = false;
   fin.salvo = { camDist, camPitch };
   laughers.splice(0, laughers.length, ...ORDEM);          // no final riem todos, menos o vovô
   const SL = { pinhaldo: [2.7, 5.5], dona: [1.2, 5.0], tuninho: [1.9, 3.9], adol: [.3, 3.9], vo: [-1.5, 5.0] };
   for (const k in SL) fin.slot[k] = { x: SL[k][0], z: SL[k][1] };
   const c = chars[personagem], f = figs[personagem];       // quem você jogava também vira parte da família
   f.grupo.add(c.cena); c.cena.position.set(0, 0, 0); c.cena.rotation.y = 0; f.grupo.position.set(player.position.x, 0, player.position.z); f.rumo = rumo; f.rota = null;
-  for (const k in figs) { const q = figs[k]; q.grupo.visible = true; q.kd = 0; q.vel = 0; q.perto = false; q.y = 0; q.grupo.position.y = 0; q.nota = 0; }
+  for (const k in figs) { const q = figs[k]; q.grupo.visible = true; q.kd = 1; q.vel = 0; q.perto = false; q.y = 0; q.nota = 0;   // todos aparecem de uma vez, já dançando, cada um no seu lugar
+    q.grupo.position.set(fin.slot[k].x, 0, fin.slot[k].z); q.rumo = Math.PI; q.grupo.rotation.y = Math.PI; }
+  caoE.x = fin.cao.x; caoE.z = fin.cao.z; caoE.vel = 0;
   player.visible = false;
   player.position.set(.3, 0, 4.6); camYaw = camYawAlvo = Math.PI; camPitch = .62;
   camDist = THREE.MathUtils.clamp(3.3 / (Math.tan(25 * Math.PI / 180) * camera.aspect) / 1.118, 6.4, 10);
@@ -1453,7 +1458,7 @@ function atualizarFinal(dt) {
 }
 // dança da família (mesma coreografia da adolescente: balanço, braços para o alto e uma volta a cada 16 tempos)
 function dancaFinal(fig, dt) {
-  const c = chars[fig.nome]; if (!c) return;
+  const c = chars[fig.nome]; if (!c) return; medirBracos(c, fig);
   const g = fig.grupo.position, sl = fin.slot[fig.nome], a = c.acoes, vo = fig.nome === 'vo';
   const gag = cena.fase !== 'espera', parar = vo ? gag : (cena.fase === 'riso' && fig.perto);
   c.mixer.timeScale = 1; for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);
@@ -1476,18 +1481,183 @@ function dancaFinal(fig, dt) {
   c.cena.position.x = lado * .1 * kd;
   c.mixer.update(dt); fig.grupo.updateMatrixWorld(true);
   eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(fig.grupo.quaternion);
-  const o = c.ossos, g1 = 1 - alto, gm = (os, e, an) => girarMundo(os, e, an * kd);
-  gm(o.hips, eixoZ, lado * .17); gm(o.hips, eixoY, -lado * .25);
-  gm(o.spine, eixoY, lado * .4); gm(o.spine, eixoX, .05 + .04 * ps);
-  gm(o.thighL, eixoX, -.12 - .1 * Math.max(0, ps)); gm(o.shinL, eixoX, .22 + .12 * Math.max(0, ps));
-  gm(o.thighR, eixoX, -.12 - .1 * Math.max(0, -ps)); gm(o.shinR, eixoX, .22 + .12 * Math.max(0, -ps));
-  gm(o.thighL, eixoZ, .5 * Math.max(0, -lado)); gm(o.thighR, eixoZ, -.5 * Math.max(0, lado));
-  const pR = Math.sin(b), pL = Math.sin(b + Math.PI);
-  gm(o.upper_armR, eixoX, -(.35 + .4 * pR) * g1 - .3 * alto); gm(o.upper_armR, eixoZ, -(.55 * g1 + 2.7 * alto));
-  gm(o.upper_armL, eixoX, -(.35 + .4 * pL) * g1 - .3 * alto); gm(o.upper_armL, eixoZ, (.55 * g1 + 2.7 * alto));
-  gm(o.forearmR, eixoX, -(1.45 + .5 * pR) * g1 - .4 * alto); gm(o.forearmL, eixoX, -(1.45 + .5 * pL) * g1 - .4 * alto);
-  gm(o.head, eixoZ, Math.sin(b / 2 + .6) * .16); gm(o.head, eixoX, .06 * ps); gm(o.head, eixoY, -lado * .12);
+  poseJamal(c, fig, fin.t, kd);
   fig.nota -= dt; if (fig.nota <= 0 && fig.kd > .6) { fig.nota = 1.1; particulas(new THREE.Vector3(g.x, g.y + 1.6 + (vo ? 0 : .3), g.z), [0xff6b9a, 0x7ad3ff, 0xffcf3f], 2, 1.1, 1.3); }
+}
+
+// ===== "Passinho" (inspirado no emote do vídeo): continência, mãos na nuca, palmas no alto, mãos na cintura, braços cruzados, soquinhos
+// Os braços usam cinemática inversa de dois ossos: cada pose diz para onde a mão vai (em relação ao ombro) e para onde o cotovelo aponta.
+const _S = new THREE.Vector3(), _E = new THREE.Vector3(), _H = new THREE.Vector3(), _T = new THREE.Vector3(), _D = new THREE.Vector3(), _Pp = new THREE.Vector3(), _Ec = new THREE.Vector3();
+function alinhar(osso, de, para) {   // gira o osso (em torno do mundo) para que a direção "de" aponte para "para"
+  if (!osso || de.lengthSq() < 1e-8 || para.lengthSq() < 1e-8) return;
+  _r.setFromUnitVectors(de.clone().normalize(), para.clone().normalize());
+  osso.parent.getWorldQuaternion(_pw); _q.copy(_pw).invert().multiply(_r).multiply(_pw); osso.quaternion.premultiply(_q); osso.updateMatrixWorld(true);
+}
+function medirBracos(c, fig) {   // comprimentos do braço e antebraço na pose de repouso
+  if (c.med) return;
+  for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);
+  fig.grupo.updateMatrixWorld(true); c.cena.updateMatrixWorld(true); c.med = {};
+  for (const l of ['L', 'R']) { const up = c.ossos['upper_arm' + l], fo = c.ossos['forearm' + l]; up.getWorldPosition(_S); fo.getWorldPosition(_E); ondeMao(fo, _H); c.med[l] = { a: _S.distanceTo(_E), b: _E.distanceTo(_H), h: _S.y - fig.grupo.position.y, so: Math.abs(_D.copy(_S).sub(fig.grupo.position).applyQuaternion(fig.grupo.quaternion.clone().invert()).x) }; }
+}
+// pose de um braço: dir = rumo da mão a partir do ombro (x = para fora, y = para cima, z = para a frente), f = quanto estica (0-1), pol = para onde o cotovelo aponta
+function bracoIK(c, fig, l, dir, f, pol, kd) {
+  const o = c.ossos, up = o['upper_arm' + l], fo = o['forearm' + l], m = c.med[l]; if (!up || !fo || !m) return;
+  const q = fig.grupo.quaternion, sx = l === 'L' ? 1 : -1, qu = up.quaternion.clone(), qf = fo.quaternion.clone();
+  up.getWorldPosition(_S);
+  _D.set(dir[0] * sx, dir[1], dir[2]).normalize().applyQuaternion(q);
+  const L = m.a + m.b, d = Math.max(.05, Math.min(.985, f) * L), x = (m.a * m.a - m.b * m.b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, m.a * m.a - x * x));
+  _Pp.set(pol[0] * sx, pol[1], pol[2]).applyQuaternion(q); _Pp.addScaledVector(_D, -_Pp.dot(_D)); if (_Pp.lengthSq() < 1e-6) _Pp.set(0, 1, 0).applyQuaternion(q).addScaledVector(_D, -_D.y); _Pp.normalize();
+  _E.copy(_S).addScaledVector(_D, x).addScaledVector(_Pp, h); _T.copy(_S).addScaledVector(_D, d);
+  fo.getWorldPosition(_Ec); alinhar(up, _Ec.clone().sub(_S), _E.clone().sub(_S));
+  fo.getWorldPosition(_Ec); ondeMao(fo, _H); alinhar(fo, _H.clone().sub(_Ec), _T.clone().sub(_Ec));
+  if (kd < .999) { const nu = up.quaternion.clone(), nf = fo.quaternion.clone(); up.quaternion.copy(qu).slerp(nu, kd); fo.quaternion.copy(qf).slerp(nf, kd); up.updateMatrixWorld(true); }
+}
+// poses: [dir, f, pol]; cada passo = { R, L }
+const PB = { base: [[.25, -1, .1], .95, [.5, -.3, -.7]], quad: [[.7, -.6, .15], .62, [1, -.2, -.6]], cont: [[-.1, .8, .5], .72, [1, .1, -.1]], nuca: [[-.3, .8, -.45], .8, [1, .2, 0]],
+  alto: [[-.05, 1, 0], 1, [.4, 0, -1]], palma: [[-.35, 1, .1], .98, [.4, 0, -1]], cruz: [[-.95, -.1, .5], .75, [0, -1, .2]], soco: [[.25, .15, 1], .78, [.3, -1, 0]], lado: [[1, .35, 0], 1, [0, -1, -.3]], peito: [[-.5, .1, .9], .65, [.3, -1, 0]] };
+const PASSOS = [['cont', 'quad'], ['quad', 'cont'], ['nuca', 'nuca'], ['nuca', 'nuca'], ['alto', 'alto'], ['palma', 'palma'], ['quad', 'quad'], ['quad', 'quad'],
+  ['cruz', 'cruz'], ['cruz', 'cruz'], ['soco', 'quad'], ['quad', 'soco'], ['soco', 'soco'], ['peito', 'peito'], ['lado', 'lado'], ['base', 'base']];
+const smoothS = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+function poseJamal(c, fig, tt, kd) {
+  if (kd < .02) return;
+  const SD = .5, n = PASSOS.length, ph = tt / SD, i = Math.floor(ph) % n, u = ph % 1, ip = (i + n - 1) % n, e = smoothS(u / .55);
+  const par = i % 2 ? 1 : -1, s2 = Math.sin(Math.PI * u), o = c.ossos;
+  fig.grupo.updateMatrixWorld(true); eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(fig.grupo.quaternion);
+  const gm = (os, ax, an) => girarMundo(os, ax, an * kd);
+  gm(o.hips, eixoZ, par * .15); gm(o.hips, eixoY, -par * .2); gm(o.spine, eixoY, par * .3); gm(o.spine, eixoX, .05 + .06 * s2); gm(o.head, eixoZ, par * .14); gm(o.head, eixoY, -par * .15);
+  const lift = par > 0 ? ['thighL', 'shinL'] : ['thighR', 'shinR'];   // levanta um joelho a cada passo, alternando
+  gm(o[lift[0]], eixoX, -.65 * s2); gm(o[lift[1]], eixoX, .95 * s2); gm(o.thighL, eixoX, -.1); gm(o.thighR, eixoX, -.1); gm(o.shinL, eixoX, .2); gm(o.shinR, eixoX, .2);
+  fig.grupo.position.y += s2 * .07 * kd;
+  for (const [l, k] of [['L', 1], ['R', 0]]) {   // braços: mistura da pose anterior com a atual
+    const A = PB[PASSOS[ip][k]], B = PB[PASSOS[i][k]], lp = (a, b) => a.map((v, j) => v + (b[j] - v) * e);
+    bracoIK(c, fig, l, lp(A[0], B[0]), A[1] + (B[1] - A[1]) * e, lp(A[2], B[2]), kd);
+  }
+}
+
+/* ================= FAMÍLIA SOLTA: casal de mãos dadas, lixo nas lixeiras comuns e adolescente que dança ================= */
+// Seu Pinhaldo e Dona Pinhália passeiam de mãos dadas; se você escolhe um deles, o outro cata lixo e joga na lixeira comum.
+// A adolescente (quando não é você) cata lixo e, de vez em quando, dança o passinho. O lixo é só de enfeite: não conta na sua pontuação.
+const lixoNPC = []; let npcT = 3; const casalG = { g: null };
+function npcReset() { for (const l of lixoNPC) scene.remove(l.m); lixoNPC.length = 0;
+  for (const k in figs) { const f = figs[k]; if (f.carga) scene.remove(f.carga.m); f.carga = null; f.passo = null; f.fila = []; f.kdn = 0; f.tdan = 0; } npcT = 2; }
+function definirPapeis() {
+  const sel = personagem === 'pinhaldo' || personagem === 'dona';
+  for (const k of ['pinhaldo', 'dona']) { const f = figs[k]; f.modo = sel ? 'lixo' : 'casal'; f.vmax = 1.05; f.passo = null; f.fila = []; }
+  const a = figs.adol; a.modo = 'lixo'; a.vmax = 1.6; a.passo = null; a.fila = [];
+}
+function spawnLixoNPC() {
+  if (estado !== 'jogando' || lixoNPC.length >= 3) return;
+  for (let k = 0; k < 60; k++) { const a = Math.random() * 6.28, r = 3 + Math.random() * 11, x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (!livre(x, z, .8) || !alcancavel(x, z)) continue;
+    if (tarefas.some(t => Math.hypot(t.x - x, t.z - z) < 2) || lixoNPC.some(l => Math.hypot(l.x - x, l.z - z) < 3) || Math.hypot(player.position.x - x, player.position.z - z) < 2.5) continue;
+    const m = modeloItem(Math.floor(Math.random() * 5)); m.scale.setScalar(1.5); m.position.set(x, .05, z); m.rotation.set(Math.random() < .5 ? Math.PI / 2 : 0, Math.random() * 6, 0); scene.add(m);
+    lixoNPC.push({ m, x, z, res: null }); return; }
+}
+function atualizarNPCs(dt) {
+  for (const l of lixoNPC) l.m.visible = !modoSel && estado !== 'final';
+  if (estado === 'jogando') { npcT -= dt; if (npcT <= 0) { spawnLixoNPC(); npcT = 4 + Math.random() * 5; } }
+}
+function pontoLivreNPC(fig, dmin, dmax) { const g = fig.grupo.position;
+  for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = dmin + Math.random() * (dmax - dmin), x = g.x + Math.sin(a) * r, z = g.z + Math.cos(a) * r;
+    if (Math.hypot(x, z) < LIMITE - 2 && alturaChao(x, z) < .01 && _segOk(g.x, g.z, x, z)) return { x, z }; } return null; }
+function escolherBin(x, z) {
+  for (const b of [...binsComuns].sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))) {
+    const d = Math.hypot(x - b.x, z - b.z) || 1, ap = { x: b.x + (x - b.x) / d * .85, z: b.z + (z - b.z) / d * .85 };
+    if (_segOk(x, z, ap.x, ap.z)) return { bin: b, ap }; } return null; }
+function roteiro(fig) {   // sorteia o próximo "pedaço" de atividade, sempre alternando para não ficar repetitivo
+  const g = fig.grupo.position, adol = fig.nome === 'adol', r = Math.random();
+  const cata = () => { let best = null, bd = 1e9;
+    for (const l of lixoNPC) { if (l.res) continue; const d = Math.hypot(l.x - g.x, l.z - g.z); if (d < bd && _segOk(g.x, g.z, l.x, l.z)) { bd = d; best = l; } }
+    if (!best) return null; const b = escolherBin(best.x, best.z); if (!b) return null; best.res = fig.nome;
+    return [{ k: 'ir', x: best.x, z: best.z, ate: .55 }, { k: 'catar', item: best }, { k: 'ir', x: b.ap.x, z: b.ap.z, ate: .25 }, { k: 'jogar', bin: b.bin }]; };
+  const passeio = () => { const p = pontoLivreNPC(fig, 3, 8); return p ? [{ k: 'ir', x: p.x, z: p.z }, { k: 'parar', dur: 2 + Math.random() * 3, acena: !adol && Math.random() < .5 }] : [{ k: 'parar', dur: 2 }]; };
+  if (adol) {
+    if (fig.ult !== 'danca' && r < .4) { fig.ult = 'danca'; return [{ k: 'dancar', dur: 8 + Math.random() * 6 }]; }
+    const c = cata(); if (c) { fig.ult = 'lixo'; return c; }
+    fig.ult = 'passeio'; return r < .6 ? passeio() : [{ k: 'dancar', dur: 6 + Math.random() * 4 }];
+  }
+  if (fig.ult !== 'passeio' && r < .3) { fig.ult = 'passeio'; return passeio(); }
+  const c = cata(); if (c) { fig.ult = 'lixo'; return c; }
+  fig.ult = 'passeio'; return passeio();
+}
+// braço com a mão num ponto do mundo (cinemática inversa de dois ossos)
+function bracoAlvo(c, fig, l, P, pol, kd = 1) {
+  const o = c.ossos, up = o['upper_arm' + l], fo = o['forearm' + l], m = c.med[l]; if (!up || !fo || !m) return;
+  const qu = up.quaternion.clone(), qf = fo.quaternion.clone(); up.getWorldPosition(_S);
+  _D.copy(P).sub(_S); const L = m.a + m.b, d = Math.max(.05, Math.min(_D.length(), L * .985)); _D.normalize();
+  const x = (m.a * m.a - m.b * m.b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, m.a * m.a - x * x));
+  _Pp.copy(pol); _Pp.addScaledVector(_D, -_Pp.dot(_D)); if (_Pp.lengthSq() < 1e-6) _Pp.set(0, 1, 0); _Pp.normalize();
+  _E.copy(_S).addScaledVector(_D, x).addScaledVector(_Pp, h); _T.copy(_S).addScaledVector(_D, d);
+  fo.getWorldPosition(_Ec); alinhar(up, _Ec.clone().sub(_S), _E.clone().sub(_S));
+  fo.getWorldPosition(_Ec); ondeMao(fo, _H); alinhar(fo, _H.clone().sub(_Ec), _T.clone().sub(_Ec));
+  if (kd < .999) { const nu = up.quaternion.clone(), nf = fo.quaternion.clone(); up.quaternion.copy(qu).slerp(nu, kd); fo.quaternion.copy(qf).slerp(nf, kd); up.updateMatrixWorld(true); }
+}
+function geomCasal() {
+  if (casalG.g) return casalG.g;
+  const cp = chars.pinhaldo, cd = chars.dona; medirBracos(cp, figs.pinhaldo); medirBracos(cd, figs.dona);
+  const mp = cp.med.L, md = cd.med.R, Lp = mp.a + mp.b, Ld = md.a + md.b, Ph = Math.max(.5, mp.h - Lp + .1, md.h - Ld + .1);
+  const hp = Math.sqrt(Math.max(.01, Lp * Lp - (mp.h - Ph) ** 2)), hd = Math.sqrt(Math.max(.01, Ld * Ld - (md.h - Ph) ** 2));
+  return casalG.g = { Ph, hp, gap: Math.max(.55, hp + hd + mp.so + md.so) };
+}
+const _wv = new THREE.Vector3(), _pv = new THREE.Vector3();
+function atualizarNPC(fig, c, dt) {
+  const g = fig.grupo.position, a = c.acoes, couple = fig.modo === 'casal', seguidora = couple && fig.nome === 'dona';
+  fig.t += dt; medirBracos(c, fig);
+  c.mixer.timeScale = 1; for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]); c.cena.position.set(0, 0, 0); g.y = 0; fig.y = 0;
+  let vAlvo = 0, acena = 0, dancando = 0, agach = 0, lanc = 0, item = null;
+  if (seguidora) {   // anda ao lado da Pinhaldo, na esquerda dele, segurando a mão
+    const L = figs.pinhaldo, gl = L.grupo.position, gp = geomCasal(), r = L.rumo, ix = gl.x + Math.cos(r) * gp.gap, iz = gl.z - Math.sin(r) * gp.gap;
+    const dx = ix - g.x, dz = iz - g.z, d = Math.hypot(dx, dz);
+    if (d > .6) { const st = Math.min(d, 2.8 * dt); g.x += dx / d * st; g.z += dz / d * st; fig.vel = Math.max(L.vel, 1.8); const q = wrapA(Math.atan2(dx, dz) - fig.rumo); fig.rumo += q * Math.min(1, dt * 8); }
+    else { g.x += dx * Math.min(1, dt * 8); g.z += dz * Math.min(1, dt * 8); fig.vel = L.vel; fig.rumo += wrapA(L.rumo - fig.rumo) * Math.min(1, dt * 8); }
+  } else {
+    if (!fig.passo) { if (!fig.fila || !fig.fila.length) fig.fila = couple ? ((p => p ? [{ k: 'ir', x: p.x, z: p.z, v: 1 }, { k: 'parar', dur: 2 + Math.random() * 3 }] : [{ k: 'parar', dur: 2 }])(pontoLivreNPC(fig, 4, 9))) : roteiro(fig); fig.passo = fig.fila.shift(); fig.pt = 0; }
+    const p = fig.passo; fig.pt += dt; let fim = false;
+    const virar = (x, z, v = 8) => { fig.rumo += wrapA(Math.atan2(x - g.x, z - g.z) - fig.rumo) * Math.min(1, dt * v); };
+    if (p.k === 'ir') { const d = Math.hypot(p.x - g.x, p.z - g.z); if (d < (p.ate || .3) || fig.pt > 14) { fim = true; if (fig.pt > 14) { if (fig.carga) { scene.remove(fig.carga.m); fig.carga = null; } fig.fila = []; } } else { vAlvo = p.v || fig.vmax; virar(p.x, p.z); } }
+    else if (p.k === 'parar') { acena = p.acena ? 1 : 0; if (fig.pt > p.dur) fim = true; }
+    else if (p.k === 'dancar') { dancando = 1; fig.tdan += dt; if (fig.pt > p.dur) fim = true; }
+    else if (p.k === 'catar') { virar(p.item.x, p.item.z); agach = Math.sin(Math.min(1, fig.pt / 1.2) * Math.PI); item = p.item;
+      if (fig.pt > .55 && !fig.carga) { fig.carga = { m: p.item.m }; const ix = lixoNPC.indexOf(p.item); if (ix >= 0) lixoNPC.splice(ix, 1); }
+      if (fig.pt > 1.2) fim = true; }
+    else if (p.k === 'jogar') { virar(p.bin.x, p.bin.z); lanc = fig.pt; if (fig.pt > 1.15) { if (fig.carga) { scene.remove(fig.carga.m); fig.carga = null; } fim = true; } }
+    if (fim) { fig.passo = null; }
+    fig.vel += (vAlvo - fig.vel) * Math.min(1, dt * 5);
+    if (fig.vel > .01) { g.x += Math.sin(fig.rumo) * fig.vel * dt; g.z += Math.cos(fig.rumo) * fig.vel * dt;
+      if (alturaChao(g.x, g.z) < .05) for (const o of obst) { const ox = g.x - o.x, oz = g.z - o.z, od = Math.hypot(ox, oz), m = o.r + .3; if (od < m && od > 1e-4) { g.x = o.x + ox / od * m; g.z = o.z + oz / od * m; } }
+      limitar(g); }
+  }
+  fig.grupo.rotation.y = fig.rumo;
+  const mov = Math.min(1, fig.vel / (fig.vmax * .75 + .001)), ac = acena;
+  a.idle && a.idle.setEffectiveWeight((1 - mov) * (1 - ac)); a.walk && (a.walk.setEffectiveWeight(mov * (1 - ac)), a.walk.timeScale = .6 + fig.vel * .28);
+  a.wave && a.wave.setEffectiveWeight(a.wave ? ac : 0); a.jump && a.jump.setEffectiveWeight(0); a.talk && a.talk.setEffectiveWeight(0);
+  c.mixer.update(dt); fig.grupo.updateMatrixWorld(true);
+  eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); const o = c.ossos;
+  // dança do passinho (adolescente)
+  fig.kdn += ((dancando ? 1 : 0) - fig.kdn) * Math.min(1, dt * 4);
+  if (fig.kdn > .02) { poseJamal(c, fig, fig.tdan, fig.kdn); fig.nota -= dt; if (fig.nota <= 0 && fig.kdn > .6) { fig.nota = 1.1; particulas(new THREE.Vector3(g.x, g.y + 1.9, g.z), [0xff6b9a, 0x7ad3ff, 0xffcf3f], 2, 1.1, 1.3); } }
+  // agachar para pegar o lixo
+  if (agach > .01) { girarMundo(o.spine, eixoX, .55 * agach); girarMundo(o.head, eixoX, -.3 * agach);
+    for (const t of ['thighL', 'thighR']) girarMundo(o[t], eixoX, -.75 * agach); for (const t of ['shinL', 'shinR']) girarMundo(o[t], eixoX, 1.3 * agach);
+    c.cena.position.y = -.26 * agach; fig.grupo.updateMatrixWorld(true);
+    if (!fig.carga && item) { _wv.set(item.x, .12, item.z); bracoAlvo(c, fig, 'R', _wv, _pv.set(0, -1, 0).applyQuaternion(fig.grupo.quaternion), Math.min(1, agach * 1.4)); } }
+  // segurando o lixo na mão e jogando
+  if (fig.carga && !(fig.passo && fig.passo.k === 'catar' && agach > .3)) {
+    if (lanc > 0) { const u = Math.min(1, lanc / .4);
+      bracoIK(c, fig, 'R', lanc < .4 ? [.3 * u, .6 + .3 * u, .5 - .8 * u] : [0, .5, 1], lanc < .4 ? .9 : 1, [.3, -1, 0], 1); }
+    else bracoIK(c, fig, 'R', PB.peito[0], PB.peito[1], PB.peito[2], 1); }
+  if (seguidora || (couple && fig.nome === 'pinhaldo')) {}
+  if (seguidora) {   // mãos dadas: as duas mãos vão ao mesmo ponto
+    const cp = chars.pinhaldo, gp = geomCasal(), L = figs.pinhaldo, r = L.rumo, lat = _pv.set(Math.cos(r), 0, -Math.sin(r));
+    figs.pinhaldo.grupo.updateMatrixWorld(true); cp.ossos.upper_armL.getWorldPosition(_S);
+    const Pm = new THREE.Vector3(_S.x + lat.x * gp.hp, L.grupo.position.y + gp.Ph, _S.z + lat.z * gp.hp);
+    bracoAlvo(cp, L, 'L', Pm, new THREE.Vector3(0, -1, .2), 1); bracoAlvo(c, fig, 'R', Pm, new THREE.Vector3(0, -1, .2), 1);
+  }
+  if (fig.carga) { fig.grupo.updateMatrixWorld(true); ondeMao(o.forearmR, _H);
+    if (lanc >= .4 && fig.passo && fig.passo.k === 'jogar') { const u = Math.min(1, (lanc - .4) / .5), b = fig.passo.bin;
+      if (!fig.carga.de) fig.carga.de = _H.clone(); fig.carga.m.position.lerpVectors(fig.carga.de, _wv.set(b.x, .95, b.z), u).y += Math.sin(Math.PI * u) * .6;
+      if (u >= 1 && !fig.carga.fim) { fig.carga.fim = true; som(200, .07, 'square', .05); } }
+    else { fig.carga.m.position.copy(_H).y -= .08; fig.carga.m.rotation.set(0, fig.rumo, 0); } }
 }
 
 /* ================= FERRAMENTA NAS MÃOS ================= */
@@ -1549,7 +1719,7 @@ function quadro() {
     if (estado === 'jogando') { tempoJogo += dt; $('hTempo').textContent = fmt(tempoJogo); atualizarTarefas(dt); }
     else pintar(estado === 'fim' || estado === 'final' ? 1 : 0);
     if (!fin.ativo) atualizarPersonagem(dt, estado === 'jogando');
-    atualizarFinal(dt);
+    atualizarFinal(dt); atualizarNPCs(dt);
     cenaLogica(dt);
     for (const k in figs) atualizarFigurante(figs[k], dt);
     atualizarCao(dt);
@@ -1584,7 +1754,7 @@ Promise.all([
   $('bJogar').disabled = false; $('bJogar').textContent = 'Começar';
   if (recorde) $('ovP').textContent += ` Seu recorde: ${fmt(recorde)}.`;
 }).catch(err => { console.error(err); $('bJogar').textContent = 'Não foi possível carregar'; });
-window.__V3 = THREE.Vector3; window.__dbg = { pintar, fimDeJogo, fin, terminarFinal, mus, caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
+window.__V3 = THREE.Vector3; window.__dbg = { lixoNPC, spawnLixoNPC, npcReset, pintar, fimDeJogo, fin, terminarFinal, mus, caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
 </script>
 </body>
 </html>
