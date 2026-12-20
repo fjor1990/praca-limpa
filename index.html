@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Praça Limpa</title>
-<meta name="claude:search" content="Jogo 3D de navegador sobre cuidar da praça: o Tuninho ou alguém da Família Pinha (Seu Pinhaldo, Dona Pinhália ou a adolescente de fones) limpa quatro áreas de uma praça usando vassoura, pegador e regador, leva o lixo ao ecoponto e a casca de fruta à composteira. Cada área limpa volta a ter cor, flores, água na fonte e luz no letreiro. Jogo calmo de exploração em terceira pessoa, sem tempo correndo contra.">
+<meta name="claude:search" content="Jogo 3D de navegador sobre cuidar da praça: o Tuninho ou alguém da Família Pinha (Seu Pinhaldo, Dona Pinhália ou a Tunéli, adolescente de fones) limpa quatro áreas de uma praça usando vassoura, pegador e regador, leva o lixo ao ecoponto e a casca de fruta à composteira. Cada área limpa volta a ter cor, flores, água na fonte e luz no letreiro. Jogo calmo de exploração em terceira pessoa, sem tempo correndo contra.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +78,30 @@ header p{margin:0;color:var(--soft)}
 .frame.final .hud,.frame.final #ferrBotoes,.frame.final #usar,.frame.final #bPause{display:none}
 .botoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .cta{border:0;border-radius:999px;padding:10px 30px;min-height:52px;background:var(--acc);color:#3a2306;font-weight:800;font-size:clamp(17px,2.2vw,21px);cursor:pointer;box-shadow:0 5px 0 #b8860b}
+.cta.cta2{background:#fff;color:#18472f;box-shadow:0 5px 0 #9fb3a6}
+.cta[hidden]{display:none}
+/* jogadores, ranking e cadeado */
+#perfilOv{z-index:30;background:radial-gradient(circle at 50% 45%,rgba(8,30,18,.86),rgba(8,30,18,.97));user-select:text;-webkit-user-select:text}
+#perfilOv[hidden]{display:none}
+.pf{width:min(94%,620px);max-height:100%;overflow:auto;display:grid;gap:clamp(6px,1.4vw,12px);text-align:center;font-size:clamp(13px,1.9vw,19px)}
+.pf h2{margin:0}
+.rank{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.rank li{display:flex;justify-content:space-between;gap:12px;background:rgba(255,255,255,.13);border-radius:12px;padding:4px 14px;cursor:pointer;font-weight:700}
+.rank li b{color:var(--acc)}
+.pf .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pf input{font:inherit;font-weight:800;border:3px solid #fff;border-radius:999px;padding:6px 16px;min-height:46px;background:#fff;color:#18472f;text-align:center;width:min(60%,13em);text-transform:uppercase}
+#pfNome{text-transform:none}
+#pfCodigo{font-size:clamp(28px,6vw,54px);font-weight:900;letter-spacing:.18em;color:var(--acc)}
+#pfCodigo[hidden]{display:none}
+#pfAviso{opacity:.85;font-weight:700}
+#pfZero{color:var(--acc);font-weight:800;text-decoration:underline;cursor:pointer}
+#pfMsg{min-height:2.6em;font-weight:700;color:var(--acc)}
+#jogInfo{align-self:center;background:rgba(0,0,0,.35);border-radius:999px;padding:3px 18px;font-weight:800;margin:0 0 8px;font-size:clamp(13px,1.8vw,18px)}
+#jogInfo:empty{display:none}
+#cadeado{display:none;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:1.6em;height:1.6em;place-items:center;font-size:clamp(46px,11vw,110px);background:rgba(8,30,18,.55);border-radius:50%;pointer-events:none}
+.ov:not(.sel) #bTrocar,.ov:not(.sel) #jogInfo,.ov:not(.sel) #bDesb{display:none}
+#avisoDesb{display:none;align-self:center;background:#b3261e;color:#fff;border-radius:999px;padding:6px 20px;font-weight:800;margin:0 0 8px;font-size:clamp(13px,1.9vw,19px)}
+#bTrocar{min-height:44px;font-size:clamp(14px,1.8vw,17px);padding:8px 22px}
 .cta:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
 .cta[disabled]{opacity:.6;cursor:wait}
 .sec{border:2px solid rgba(255,255,255,.6);border-radius:999px;padding:8px 22px;min-height:52px;background:transparent;color:#fff;font-weight:800;cursor:pointer}
@@ -94,7 +118,7 @@ header p{margin:0;color:var(--soft)}
     <canvas id="gl"></canvas>
     <div class="hud">
       <div class="chip zonas" id="zonas"></div>
-      <div class="chip" style="text-align:right"><b id="hTotal">0%</b><small id="hTempo">0:00</small></div>
+      <div class="chip" style="text-align:right"><b id="hTotal">0%</b><small id="hTempo">0:00</small><small id="hPts" style="display:block">🪙 0</small></div>
     </div>
     <div class="hud" style="inset:auto auto 14px 74px"><div class="chip" id="ferr"><b id="ferrNome" style="font-size:18px">Mãos livres</b></div></div>
     <div id="toast"></div>
@@ -110,14 +134,30 @@ header p{margin:0;color:var(--soft)}
       <div class="txt">
         <h2 id="ovT">Praça Limpa</h2>
         <p id="ovP">A praça amanheceu suja e sem cor. Chegue perto de cada tarefa e segure <b>Usar</b> (Espaço): a vassoura varre a sujeira, o pegador recolhe o lixo e o regador cuida das plantas. Leve o lixo ao ecoponto no centro, na lixeira da cor certa, e a casca de fruta à composteira.</p>
+        <div id="jogInfo"></div>
+        <div id="avisoDesb"></div>
+        <div id="cadeado" aria-hidden="true">🔒</div>
         <div class="escolha" id="escolha" role="group" aria-label="Personagem">
           <button class="seta-p" id="bAnt" type="button" aria-label="Personagem anterior">&#10094;</button>
           <span id="nomeP" aria-live="polite">Tuninho</span>
           <button class="seta-p" id="bProx" type="button" aria-label="Próximo personagem">&#10095;</button>
         </div>
-        <div class="botoes"><button class="cta" id="bJogar" disabled>Carregando…</button></div>
+        <div class="botoes"><button class="cta" id="bJogar" disabled>Carregando…</button><button class="cta cta2" id="bSair" type="button" hidden>Sair</button><button class="cta" id="bDesb" type="button" hidden>Desbloquear</button><button class="cta cta2" id="bTrocar" type="button">Trocar jogador</button></div>
       </div>
     </div>
+    <div class="ov" id="perfilOv"><div class="pf">
+      <h2>Quem vai jogar?</h2>
+      <div><b>Melhores jogadores</b><ol class="rank" id="rank"></ol><small id="rankInfo"></small></div>
+      <div class="row">
+        <input id="pfNome" maxlength="12" placeholder="Seu nome" autocomplete="off" aria-label="Seu nome">
+        <input id="pfCod" maxlength="4" placeholder="Código" autocomplete="off" autocapitalize="characters" aria-label="Código de 4 letras e números" hidden style="width:7em">
+        <button class="cta" id="pfOk" type="button">Entrar</button>
+      </div>
+      <div id="pfCodigo" hidden></div>
+      <div id="pfMsg" aria-live="polite"></div>
+      <small id="pfAviso">Se esquecer o seu código, não dá para recuperar o progresso: será preciso começar do zero</small>
+      <a href="#" id="pfZero" role="button">Recomeçar progresso do zero</a>
+    </div></div>
     <button id="bSom" type="button" aria-label="Música">🎵 Tocar música</button>
   </div>
 </section>
@@ -281,12 +321,18 @@ function letreiro(fonte) {
 }
 // canteiros com flores em cada zona (as flores crescem quando a zona fica limpa)
 const flores = [];  // { m, zona }
+// Grupos de flores (canteiro, beira da fonte, cada terraço): cada grupo é uma tarefa de regar.
+// As flores só crescem quando o grupo é regado, como a gérbera do vaso; limpar a área não faz brotar flor.
+const gruposFlor = {};   // id -> { zona, tarefa }
+function grupoFlor(id, zona) { if (!gruposFlor[id]) gruposFlor[id] = { id, zona, tarefa: null }; }
 function canteiro(x, z, zona) {
   const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.1, .3, 18), matZ(0x7a5a3a, zona)); add(c, x, .15, z); obst.push({ x, z, r: 1.1 });
   const cores = [0xff6b6b, 0xffffff, 0xffc94a, 0xf28fd3, 0x9b8cff];
-  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r = k ? .55 : 0;
-    const f = new THREE.Mesh(new THREE.IcosahedronGeometry(.2, 0), mat(cores[(k + zona) % 5], { flatShading: true })); f.position.set(x + Math.sin(a) * r, .45, z + Math.cos(a) * r);
-    f.scale.setScalar(.01); f.castShadow = true; scene.add(f); flores.push({ m: f, zona, d: Math.random() * .5 }); }
+  // 14 flores do Blender (margarida, tulipa ou dália) em dois anéis; entram nas flores instanciadas quando o modelo carrega
+  grupoFlor('canteiro' + zona, zona);
+  for (let k = 0; k < 14; k++) { const a = (k < 6 ? k / 5 : (k - 6) / 8) * Math.PI * 2 + (k < 6 ? 0 : .3), r = k === 0 ? 0 : k < 6 ? .42 : .8;
+    flores.push({ gr: 'canteiro' + zona, x: x + Math.sin(a) * r + (Math.random() - .5) * .08, y: .3, z: z + Math.cos(a) * r + (Math.random() - .5) * .08, zona, d: Math.random() * .5,
+      esp: ['margarida', 'tulipa', 'dalia'][(k + zona) % 3], cor: cores[(k * 2 + zona) % 5], h: (k === 0 ? 1.6 : k < 6 ? 1.35 : 1.2) / 1.15 * (.92 + Math.random() * .16), rot: Math.random() * 6.28 }); }
 }
 // --- ZONA 1: parquinho de chão colorido, arcos em forma de casinha e torre com escorregador
 function parquinho() {
@@ -383,6 +429,7 @@ const emissoresAgua = [];   // { x,y,z, vx,vy,vz, n, op }
 function espelhosDagua() {
   const z = ZONAS[2], R1 = 3.55, R2 = 4.55;
   for (const [a0, a1] of [[Math.PI * .8, Math.PI * 1.2], [-Math.PI * .2, Math.PI * .2]]) {
+    const grF = 'fonte' + (a0 > 1 ? 'Esq' : 'Dir'); grupoFlor(grF, 2);
     const borda = new THREE.Mesh(new THREE.ExtrudeGeometry((() => { const sh = new THREE.Shape(); sh.absarc(0, 0, R2 + .16, a0 - .035, a1 + .035, false); sh.absarc(0, 0, R1 - .16, a1 + .035, a0 - .035, true); sh.closePath(); const h = new THREE.Path(); h.absarc(0, 0, R2 - .02, a0 + .02, a1 - .02, false); h.absarc(0, 0, R1 + .02, a1 - .02, a0 + .02, true); h.closePath(); sh.holes.push(h); return sh; })(), { depth: .22, bevelEnabled: false, curveSegments: 40 }).rotateX(-Math.PI / 2), matZ(0xc9cbc9, 2));
     add(borda, z.x, 0, z.z);
     const m = new THREE.MeshStandardMaterial({ color: 0x6f7f5c, map: ondaT.clone(), roughness: .06, metalness: .25, transparent: true, opacity: .96, envMapIntensity: 1 });
@@ -395,7 +442,7 @@ function espelhosDagua() {
       emissoresAgua.push({ x: z.x + cx * rm, y: .22, z: z.z + sz * rm, vx: -cx * .8, vy: 3.3, vz: -sz * .8, n: 9, esp: .25 }); }
     // flores na beira de fora
     for (let t = .04; t < 1; t += .06) { const an = a0 + (a1 - a0) * t, rr = R2 + .6 + (Math.round(t * 50) % 2) * .35;
-      semearFlor(z.x + Math.cos(an) * rr, 0, z.z - Math.sin(an) * rr, 2); }
+      semearFlor(z.x + Math.cos(an) * rr, 0, z.z - Math.sin(an) * rr, 2, grF); }
   }
   // esguichos da fonte: um central alto e um anel em arco
   emissoresAgua.push({ x: z.x, y: .35, z: z.z, vx: 0, vy: 6.3, vz: 0, n: 26, esp: .25 });
@@ -420,30 +467,73 @@ function atualizarJatos() {
   pontosAgua.geometry.attributes.position.needsUpdate = true;
   for (const m of aguaMats) { m.color.lerpColors(new THREE.Color(0x6f7f5c), new THREE.Color(0x3fb4ea), fz); m.opacity = .93; m.map.offset.set(ambTempo * .02, ambTempo * .03); }
 }
-// --- flores (instanciadas): crescem quando a zona fica limpa
-const semente = [];   // { x,y,z,zona,d,cor,h }
-const coresFlor = [0xff6b6b, 0xffffff, 0xffc94a, 0xf28fd3, 0x9b8cff, 0xff9a3c];
-function semearFlor(x, y, z, zona) { semente.push({ x, y, z, zona, d: Math.random() * .5, cor: coresFlor[Math.floor(Math.random() * 6)], h: .75 + Math.random() * .5 }); }
-let florInst = null, caulesInst = null; const ultK = [-1, -1, -1, -1];
+// --- flores feitas no Blender (flores-v1.json): margarida, tulipa e dália nos canteiros, terraços e fonte,
+// e a gérbera do vaso que se rega. As flores dos canteiros e terraços crescem quando a zona fica limpa;
+// a do vaso começa murcha (caída, fechada e sem cor) e se levanta e abre conforme recebe água.
+const FLOR_ESP = ['margarida', 'tulipa', 'dalia'];
+const CORES_ESP = { margarida: [0xffffff, 0xffffff, 0xfff1a8, 0xf7b6d9, 0xffd84a], tulipa: [0xe8333a, 0xffc94a, 0xff8a3d, 0xf28fd3, 0x9b5cff, 0xffffff],
+  dalia: [0xff6b6b, 0xf28fd3, 0x9b8cff, 0xff9a3c, 0xffffff, 0xffc94a] };
+const semente = [];   // { x,y,z,zona,d,cor,h,esp,rot }
+function semearFlor(x, y, z, zona, gr) { const esp = FLOR_ESP[Math.floor(Math.random() * 3)], cs = CORES_ESP[esp];
+  semente.push({ gr, x, y, z, zona, d: Math.random() * .5, esp, cor: cs[Math.floor(Math.random() * cs.length)], h: .85 + Math.random() * .45, rot: Math.random() * 6.28 }); }
+let florGeo = null, florInst = null, pedeFlores = false;
+const matFlorV = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 });     // caule, folhas e miolo
+const matPetInst = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .55 });  // pétalas (cor por instância)
+fetch('flores-v1.json').then(r => r.json()).then(async j => {
+  const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  const gl = await new GLTFLoader().parseAsync(u.buffer, '');
+  const G = {}; gl.scene.traverse(o => { if (o.isMesh) { const [esp, parte] = o.name.split('_'); (G[esp] = G[esp] || {})[parte] = o.geometry; } });
+  florGeo = G;
+  if (pedeFlores) criarFloresInst();
+  for (const t of tarefas) if (t.tipo === 'regar' && t.obj) vestirPlanta(t);
+}).catch(e => console.warn('flores do Blender não carregaram', e));
 function criarFloresInst() {
-  const n = semente.length;
-  florInst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.1, 0), new THREE.MeshStandardMaterial({ roughness: .7, flatShading: true }), n);
-  caulesInst = new THREE.InstancedMesh(new THREE.BoxGeometry(.03, .22, .03), new THREE.MeshStandardMaterial({ color: 0x3f8f3a, roughness: .9 }), n);
-  semente.forEach((f, i) => florInst.setColorAt(i, new THREE.Color(f.cor)));
-  florInst.frustumCulled = caulesInst.frustumCulled = false; scene.add(florInst, caulesInst); ultK.fill(-1); atualizarFlores(true);
+  if (!florGeo) { pedeFlores = true; return; }
+  if (!semente.canteiros) { semente.canteiros = true; semente.push(...flores); }   // flores dos canteiros entram junto
+  florInst = FLOR_ESP.map(esp => {
+    const idx = semente.filter(f => f.esp === esp), n = idx.length, G = florGeo[esp];
+    const ms = [new THREE.InstancedMesh(G.caule, matFlorV, n), new THREE.InstancedMesh(G.miolo, matFlorV, n), new THREE.InstancedMesh(G.petalas, matPetInst, n)];
+    idx.forEach((f, j) => { f.j = j; f._k = -1; ms[2].setColorAt(j, new THREE.Color(f.cor)); });
+    ms.forEach(m => { m.frustumCulled = false; m.castShadow = false; scene.add(m); });
+    return { esp, ms };
+  });
+  atualizarFlores(true);
 }
 const _d = new THREE.Object3D();
 function atualizarFlores(forca) {
-  semente.forEach((f, i) => { const k = THREE.MathUtils.clamp((ZONAS[f.zona].mostrada - .45 - f.d * .5) * 3, 0, 1) * f.h; const kk = Math.round(k * 100) / 100;
-    if (!forca && f._k === kk) return; f._k = kk; f._m = true;
-    _d.position.set(f.x, f.y + .11 * kk + .02, f.z); _d.scale.setScalar(Math.max(.001, kk)); _d.rotation.set(0, 0, 0); _d.updateMatrix(); caulesInst.setMatrixAt(i, _d.matrix);
-    _d.position.set(f.x, f.y + .24 * kk + .02, f.z); _d.updateMatrix(); florInst.setMatrixAt(i, _d.matrix); });
-  florInst.instanceMatrix.needsUpdate = caulesInst.instanceMatrix.needsUpdate = true; if (florInst.instanceColor) florInst.instanceColor.needsUpdate = true;
+  if (!florInst) return; const mudou = {};
+  for (const f of semente) { const tg = f.gr && gruposFlor[f.gr] && gruposFlor[f.gr].tarefa, pr = tg ? tg.prog : 0;
+    const k = THREE.MathUtils.clamp(pr * 1.25 - f.d * .5, 0, 1) * f.h;; const kk = Math.round(k * 100) / 100;   // cada flor brota num ritmo um pouco diferente enquanto a água cai
+    if (!forca && f._k === kk) continue; f._k = kk; mudou[f.esp] = true;
+    // cresce do chão: escala 0 -> tamanho da flor, com um leve balanço de lado para não ficarem todas iguais
+    _d.position.set(f.x, f.y + .01, f.z); _d.rotation.set(0, f.rot, 0); _d.scale.setScalar(Math.max(.001, kk) * 1.15); _d.updateMatrix();
+    for (const m of florInst[FLOR_ESP.indexOf(f.esp)].ms) m.setMatrixAt(f.j, _d.matrix); }
+  for (const fi of florInst) if (mudou[fi.esp] || forca) { fi.ms.forEach(m => m.instanceMatrix.needsUpdate = true); if (fi.ms[2].instanceColor) fi.ms[2].instanceColor.needsUpdate = true; }
+}
+// gérbera do vaso: troca o vaso simples pelo modelo do Blender; a forma "murcha" é um morph (1 = murcha)
+const COR_MURCHA = new THREE.Color(0x8a7a6a), CAULE_MURCHO = new THREE.Color(0xb09a62), BRANCO = new THREE.Color(0xffffff);
+function vestirPlanta(t) {
+  const g = t.obj; if (!florGeo || g.userData.pl) return; const G = florGeo.planta;
+  g.children.forEach(c => c.visible = false);
+  const pet = new THREE.Mesh(G.petalas, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .55 }));
+  const mio = new THREE.Mesh(G.miolo, matFlorV);
+  const cau = new THREE.Mesh(G.caule, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .8 }));
+  const vaso = new THREE.Mesh(G.vaso, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }));
+  for (const m of [pet, mio, cau, vaso]) { m.castShadow = true; m.receiveShadow = m === vaso; g.add(m); }
+  g.userData.pl = { pet, mio, cau, giro: Math.random() * 6.28 };
+  for (const m of [pet, mio, cau]) m.rotation.y = g.userData.pl.giro;
+  posePlanta(t);
+}
+function posePlanta(t) {
+  const u = t.obj.userData.pl, p = t.prog, e = p * p * (3 - 2 * p);   // suaviza o levantar
+  for (const m of [u.pet, u.mio, u.cau]) m.morphTargetInfluences[0] = 1 - e;
+  u.pet.material.color.lerpColors(COR_MURCHA, new THREE.Color(t.cor), e);
+  u.cau.material.color.lerpColors(CAULE_MURCHO, BRANCO, e);
 }
 function plantarFloresTerracos() {
   const z = ZONAS[2];
-  for (let i = 0; i < 3; i++) { const w = 12 - i * 2, zc = z.z - 3.6 - i * 1.4, y = .6 + i * .5;
-    for (let r = 0; r < 2; r++) for (let x = -w / 2 + .5; x <= w / 2 - .5; x += .42) { if (Math.abs(Math.abs(x) - (w / 2 - .9)) < .55) continue; semearFlor(z.x + x + (Math.random() - .5) * .2, y, zc - .55 + r * .38 + (Math.random() - .5) * .1, 2); } }
+  for (let i = 0; i < 3; i++) { const w = 12 - i * 2, zc = z.z - 3.6 - i * 1.4, y = .6 + i * .5; grupoFlor('terraco' + i, 2);
+    for (let r = 0; r < 2; r++) for (let x = -w / 2 + .5; x <= w / 2 - .5; x += .42) { if (Math.abs(Math.abs(x) - (w / 2 - .9)) < .55) continue; semearFlor(z.x + x + (Math.random() - .5) * .2, y, zc - .55 + r * .38 + (Math.random() - .5) * .1, 2, 'terraco' + i); } }
 }
 // --- céu em degradê com sol, nuvens, pássaros e folhas
 const ceuMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
@@ -459,18 +549,187 @@ const nuvens = [];
 for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: nuvemT, transparent: true, depthWrite: false, fog: false, opacity: .9, color: 0x9aa0a5 }));
   const w = 40 + Math.random() * 40; sp.scale.set(w, w * .42, 1); const ang = Math.random() * Math.PI * 2, r = 95 + Math.random() * 60, y = 26 + Math.random() * 30;
   nuvens.push({ sp, ang, r, y, v: (.004 + Math.random() * .006) * (Math.random() < .2 ? -1 : 1) }); scene.add(sp); }
-// pássaros
-const passaros = [], passMat = new THREE.MeshBasicMaterial({ color: 0x2b2f36, side: THREE.DoubleSide });
-const asaGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, .12, 0, 0, -.12, .75, .05, -.05]), 3)); asaGeo.computeVertexNormals();
-for (let i = 0; i < 9; i++) { const g = new THREE.Group(), corpo = new THREE.Mesh(new THREE.ConeGeometry(.08, .45, 6).rotateX(Math.PI / 2), passMat); g.add(corpo);
-  const aE = new THREE.Mesh(asaGeo, passMat), aD = new THREE.Mesh(asaGeo, passMat); aD.scale.x = -1; g.add(aE, aD); g.scale.setScalar(1.6); g.visible = false; scene.add(g);
-  passaros.push({ g, aE, aD, cx: (Math.random() - .5) * 26, cz: (Math.random() - .5) * 26, R: 9 + Math.random() * 14, w: (.16 + Math.random() * .12) * (i % 2 ? 1 : -1), a: Math.random() * 6.28, y: 9 + Math.random() * 8, f: 7 + Math.random() * 3, ph: Math.random() * 6, lim: .22 + i * .07 }); }
+// pássaros: modelo cartoon feito no Blender (passaros-v1.json, com esqueleto e animações bater, planar, pousar, pousado, bicar e sacudir).
+// O mesmo modelo vira quatro espécies da região trocando a paleta de cores: gralha-azul, bem-te-vi, sabiá-laranjeira e maritaca.
+// Voam baixo perto de quem joga (para aparecer na câmera, também no celular), alternam batidas e planeio, inclinam nas curvas
+// e pousam pela praça (lixeiras, placa do ecoponto, mesas, bancos e chão). Se alguém chega perto, saem voando.
+// Os pássaros chegam aos poucos conforme a praça vai ficando limpa (o primeiro com 22% limpo), para não poluir o visual no começo.
+const ESPECIES = [   // casas da paleta: costas, barriga, cabeça, faixa, garganta, asa, ponta, cauda, bico, pé, olho, pupila, brilho, asa por baixo, anel do olho, bochecha
+  { c: [0x2a6fd6, 0x7fb6f2, 0x15171c, 0x15171c, 0x15171c, 0x2563c9, 0x173a86, 0x2257b8, 0x1a1a1a, 0x2a2a2a, 0xffffff, 0x14110f, 0xffffff, 0x9cc6f5, 0x15171c, 0x15171c], topete: 1, esc: 1.12 },     // gralha-azul
+  { c: [0x8b6a3c, 0xffd21f, 0x1b1b1b, 0xffffff, 0xffffff, 0x7a5a33, 0xb0602c, 0x6e5130, 0x1b1b1b, 0x3a3a3a, 0xffffff, 0x14110f, 0xffffff, 0xe9d3a0, 0x1b1b1b, 0x1b1b1b], topete: .55, esc: 1 },     // bem-te-vi
+  { c: [0x8a7356, 0xf07a2c, 0x8a7356, 0x8a7356, 0xe9dcc3, 0x7b654a, 0x5e4c33, 0x6f5c44, 0xf2c94c, 0xc9a27a, 0xffffff, 0x14110f, 0xffffff, 0xe0b98f, 0xf2c94c, 0x8a7356], topete: 0, esc: 1.04 },    // sabiá-laranjeira
+  { c: [0x3fb54a, 0x9be36b, 0x37a843, 0x37a843, 0x8fd960, 0x2f9a3d, 0x2a5fc8, 0x2f9a3d, 0xf3e6c4, 0x8a8f99, 0xffffff, 0x14110f, 0xffffff, 0x9fe08a, 0xffffff, 0x6fd06a], topete: 0, esc: .98 }     // maritaca
+];
+const TAM_PASSARO = 1.7;   // tamanho em relação ao modelo (cartoon: maiores que de verdade, para aparecer bem na tela)
+const passMats = ESPECIES.map(e => {   // textura 16x1 com as cores da espécie (bytes já em sRGB)
+  const d = new Uint8Array(64); e.c.forEach((h, i) => d.set([h >> 16 & 255, h >> 8 & 255, h & 255, 255], i * 4));
+  const t = new THREE.DataTexture(d, 16, 1); t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  return new THREE.MeshLambertMaterial({ map: t });
+});
+// lugares de pouso (pés); os do chão são conferidos contra obstáculos e altura do terreno na hora
+const POLEIROS = [];
+for (let i = 0; i < 4; i++) POLEIROS.push({ x: -3.2 + i * 1.6 + .15, y: 1.58, z: .12 });   // tampas das lixeiras coloridas
+POLEIROS.push({ x: 3.25, y: 1.33, z: .1 }, { x: -.8, y: 2.87, z: -.68 }, { x: .75, y: 2.87, z: -.68 });   // composteira e placa do ecoponto
+for (const [dx, dz] of [[-1.6, -1.8], [1.4, -1.2], [-.8, 1.9]]) POLEIROS.push({ x: ZONAS[3].x + dx + .32, y: .83, z: ZONAS[3].z + dz + .3 });   // mesas de jogos
+for (const sx of [-1, 1]) POLEIROS.push({ x: ZONAS[2].x + sx * 5.1, y: 1.02, z: ZONAS[2].z - 3.4 });   // bancos da arquibancada
+for (const [x, z] of [[-1.8, 2.8], [1.6, 3.3], [-2.6, 6.4], [2.8, 6.2], [3.2, -4.6], [-5.8, -1.2], [6.2, -2.9], [-6.5, 3.4]]) POLEIROS.push({ x, y: null, z, chao: true });
+POLEIROS.forEach(p => p.ocupado = null);
+function poleiroOk(p) { if (!p.chao) return true;
+  for (const o of obst) if (Math.hypot(o.x - p.x, o.z - p.z) < o.r + .35) return false;
+  p.y = alturaChao(p.x, p.z) + (Math.hypot(p.x - ZONAS[1].x, p.z - ZONAS[1].z) < 4.2 ? .035 : .015); return true; }
+const passaros = [];
+for (let i = 0; i < 10; i++) {
+  const g = new THREE.Group(), p = new THREE.Group(); g.add(p); g.visible = false; scene.add(g);
+  passaros.push({ g, p, i, e: ESPECIES[i % 4], ox: (Math.random() - .5) * 6, oz: (Math.random() - .5) * 6, cx: 0, cz: 6, R: 3.5 + Math.random() * 2.5, w: (.32 + Math.random() * .16) * (i % 2 ? 1 : -1), a: Math.random() * 6.28,
+    y: 2.3 + Math.random() * 1.1, ph: Math.random() * 6, lim: .22 + i * .065, estado: 'voa', pos: new THREE.Vector3(), ant: null, vel: new THREE.Vector3(), yaw: 0, roll: 0, pitch: 0, giro: 0,
+    dy: 0, tAsa: Math.random() * 2, batendo: true, tPouso: 1 + i * 1.6 + Math.random() * 2, curva: null, u: 0, dur: 1, pol: null, tFica: 0, tAcao: 0, acao: null, ta: 0, yawAlvo: 0, pulo: null,
+    mixer: null, acoes: null, pesos: {}, voo: 0, iniciou: false });
+}
+// carrega o modelo uma vez e monta uma cópia para cada pássaro (cada uma com o seu esqueleto e animações)
+fetch('passaros-v1.json').then(r => r.json()).then(async j => {
+  const s = atob(j.glb), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  for (const b of passaros) {
+    const gl = await new GLTFLoader().parseAsync(u.buffer.slice(0), '');
+    gl.scene.traverse(o => { if (o.isMesh) { o.material = passMats[b.i % 4]; o.castShadow = true; o.frustumCulled = false; } });
+    const topete = gl.scene.getObjectByName('topete'); if (topete) topete.scale.setScalar(b.e.topete || .001);
+    b.p.add(gl.scene); b.mixer = new THREE.AnimationMixer(gl.scene); b.acoes = {};
+    for (const clip of gl.animations) {
+      clip.tracks = clip.tracks.filter(t => !t.name.startsWith('topete.'));   // o topete fica do tamanho da espécie
+      const a = b.mixer.clipAction(clip); b.acoes[clip.name] = a; b.pesos[clip.name] = 0;
+      if (clip.name === 'bicar' || clip.name === 'sacudir') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      else { a.play(); a.time = Math.random() * clip.duration; }
+      a.setEffectiveWeight(0);
+    }
+  }
+}).catch(e => console.warn('pássaros não carregaram', e));
+const _qv = new THREE.Vector3(), _cf = new THREE.Vector3();
+function centroVoo(b, dt) {   // as voltas acompanham um ponto à frente de quem joga, para os pássaros passarem pela tela
+  camera.getWorldDirection(_cf); _cf.y = 0; if (_cf.lengthSq() < 1e-4) _cf.set(0, 0, -1); _cf.normalize();
+  const tx = player.position.x + _cf.x * 9 + b.ox, tz = player.position.z + _cf.z * 9 + b.oz, k = dt < 0 ? 1 : 1 - Math.exp(-.35 * dt);
+  b.cx += (tx - b.cx) * k; b.cz += (tz - b.cz) * k;
+}
+function orbitaP(b, a, alvo) { return alvo.set(b.cx + Math.cos(a) * b.R, b.y + Math.sin(ambTempo * .45 + b.ph) * .35 + b.dy, b.cz + Math.sin(a) * b.R); }
+function bezierP(cv, s, alvo) { const m = 1 - s; return alvo.set(0, 0, 0).addScaledVector(cv[0], m * m * m).addScaledVector(cv[1], 3 * m * m * s).addScaledVector(cv[2], 3 * m * s * s).addScaledVector(cv[3], s * s * s); }
+const compCurva = cv => cv[0].distanceTo(cv[1]) + cv[1].distanceTo(cv[2]) + cv[2].distanceTo(cv[3]);
+function pessoaPerto(x, y, z, r) {   // alguém (jogador, família ou cachorro) perto do ponto?
+  const perto = (px, pz) => Math.hypot(px - x, pz - z) < r && y < 3.2;
+  if (perto(player.position.x, player.position.z)) return true;
+  for (const k in figs) { const f = figs[k]; if (f.grupo.visible && f.grupo.parent && perto(f.grupo.position.x, f.grupo.position.z)) return true; }
+  return cao.visible && perto(cao.position.x, cao.position.z);
+}
+function decolarP(b) {   // sai do poleiro: pulinho para cima e sobe até a volta
+  if (b.pol) b.pol.ocupado = null; b.pol = null; b.acao = null;
+  const Q = orbitaP(b, b.a, new THREE.Vector3()), T = new THREE.Vector3(-Math.sin(b.a), 0, Math.cos(b.a)).multiplyScalar(Math.sign(b.w));
+  const fw = new THREE.Vector3(Math.sin(b.yaw), 0, Math.cos(b.yaw));
+  b.tang = T; b.curva = [b.pos.clone(), b.pos.clone().add(new THREE.Vector3(0, 1.2, 0)).addScaledVector(fw, .8), Q.clone().addScaledVector(T, -3), Q];
+  b.dur = THREE.MathUtils.clamp(2 * compCurva(b.curva) / (Math.abs(b.w) * b.R * 1.15), 1.2, 5); b.u = 0; b.estado = 'sobe';
+}
+function pontoNaVista() {   // lugar livre no chão à frente de quem joga (entre 4,5 e 10 m), para pousar onde dá para ver
+  camera.getWorldDirection(_cf); _cf.y = 0; _cf.normalize();
+  for (let k = 0; k < 12; k++) {
+    const ang = Math.atan2(_cf.x, _cf.z) + (Math.random() - .5) * 1.4, r = 4.5 + Math.random() * 5.5;
+    const x = player.position.x + Math.sin(ang) * r, z = player.position.z + Math.cos(ang) * r;
+    if (!livre(x, z, .3) || POLEIROS.some(p => p.ocupado && Math.hypot(p.x - x, p.z - z) < .8) || passaros.some(o => o.pol && Math.hypot(o.pol.x - x, o.pol.z - z) < .8)) continue;
+    const p = { x, y: null, z, chao: true, temp: true, ocupado: null }; if (poleiroOk(p) && !pessoaPerto(p.x, p.y, p.z, 4.2)) return p;
+  }
+  return null;
+}
+function naVista(p) {   // quanto o poleiro está na frente da câmera e a uma boa distância de quem joga
+  const dx = p.x - player.position.x, dz = p.z - player.position.z, d = Math.hypot(dx, dz);
+  return d > 4.5 && d < 14 && (dx * _cf.x + dz * _cf.z) / d > .35;
+}
+function pousarP(b) {   // escolhe onde pousar (de preferência na vista de quem joga) e monta a descida
+  if (passaros.filter(o => o.pol).length >= 6) return false;
+  camera.getWorldDirection(_cf); _cf.y = 0; _cf.normalize();
+  const livres = POLEIROS.filter(p => !p.ocupado && poleiroOk(p) && !pessoaPerto(p.x, p.y, p.z, 4.5) && Math.hypot(p.x - b.pos.x, p.z - b.pos.z) < 30);
+  const bons = livres.filter(naVista);
+  let pol = bons.length && Math.random() < .5 ? bons[Math.floor(Math.random() * bons.length)] : pontoNaVista();
+  if (!pol) pol = bons.length ? bons[Math.floor(Math.random() * bons.length)] : livres.length && Math.random() < .3 ? livres[Math.floor(Math.random() * livres.length)] : null;
+  if (!pol) return false;
+  pol.ocupado = b; b.pol = pol;
+  const P3 = new THREE.Vector3(pol.x, pol.y, pol.z), fw = _qv.copy(b.vel).setY(0); if (fw.lengthSq() < .01) fw.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)); fw.normalize();
+  const L = b.pos.distanceTo(P3), dir = P3.clone().sub(b.pos).setY(0).normalize();
+  b.curva = [b.pos.clone(), b.pos.clone().addScaledVector(fw, L * .4), P3.clone().addScaledVector(dir, -1.4).add(new THREE.Vector3(0, .9, 0)), P3];
+  b.dur = THREE.MathUtils.clamp(2 * compCurva(b.curva) / (Math.abs(b.w) * b.R), 2, 7); b.u = 0; b.estado = 'desce'; return true;
+}
+const angDif = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+function animarP(b, alvos, veloc, dt) {   // mistura suave entre as animações do Blender
+  const k = 1 - Math.exp(-7 * dt);
+  for (const n in b.acoes) { const a = b.acoes[n], alvo = alvos[n] || 0;
+    b.pesos[n] += (alvo - b.pesos[n]) * k; if (b.pesos[n] < .002 && !alvo) b.pesos[n] = 0;
+    a.setEffectiveWeight(b.pesos[n]); a.setEffectiveTimeScale(n === 'bater' || n === 'pousar' ? veloc : 1); }
+  b.mixer.update(dt);
+}
+function atualizarPassaros(dt, k) {
+  if (dt <= 0) return;
+  for (const b of passaros) {
+    const on = k > b.lim && b.mixer;
+    if (!on) { b.g.visible = false; if (b.pol) b.pol.ocupado = null; b.pol = null; b.acao = null; b.estado = 'voa'; b.ant = null; b.iniciou = false; continue; }
+    if (!b.iniciou) { centroVoo(b, -1); b.iniciou = true; }   // começa já perto da vista
+    centroVoo(b, dt);
+    b.g.visible = true;
+    const alvos = {}; let veloc = 1.8, pitchExtra = 0, livre = true, voando = 1;
+    if (b.estado === 'voa') {
+      b.a += b.w * dt; b.tAsa -= dt;
+      if (b.tAsa <= 0) { b.batendo = !b.batendo; b.tAsa = b.batendo ? 1 + Math.random() * 1.4 : 1 + Math.random() * 1.8; }
+      b.dy = THREE.MathUtils.clamp(b.dy + (b.batendo ? .3 : -.2) * dt, -.5, .5);   // batendo sobe um pouco, planando desce devagar
+      alvos[b.batendo ? 'bater' : 'planar'] = 1;
+      orbitaP(b, b.a, b.pos);
+      if ((b.tPouso -= dt) <= 0) { if (!pousarP(b)) b.tPouso = 2 + Math.random() * 3; }
+    } else if (b.estado === 'desce' || b.estado === 'sobe') {
+      b.u = Math.min(1, b.u + dt / b.dur); const u = b.u, desce = b.estado === 'desce'; voando = desce ? 1 - u : u;
+      if (!desce) { orbitaP(b, b.a, b.curva[3]); b.curva[2].copy(b.curva[3]).addScaledVector(b.tang, -3); }   // a volta continua andando: o fim da subida acompanha
+      bezierP(b.curva, desce ? 1 - (1 - u) * (1 - u) : u * u, b.pos);
+      if (desce) { const fl = THREE.MathUtils.smoothstep(u, .6, .9);   // freio no fim: corpo em pé, asas para frente
+        alvos.planar = u < .45 ? 1 - fl : 0; alvos.bater = u >= .45 ? 1 - fl : 0; alvos.pousar = fl; veloc = 1.8 + fl * .8; pitchExtra = -.2 * fl;
+        if (u >= 1) { b.estado = 'pousado'; b.tFica = 8 + Math.random() * 10; b.tAcao = .5; b.acao = null; b.yawAlvo = b.yaw; b.pos.set(b.pol.x, b.pol.y, b.pol.z); b.base0 = b.pos.clone(); } }
+      else { alvos.bater = 1; veloc = 2.6 - u * .8; pitchExtra = -.3 * (1 - u);
+        if (u >= 1) { b.estado = 'voa'; b.tPouso = 6 + Math.random() * 8; b.ant = null; } }
+    } else {   // pousado: asas fechadas, olha em volta, bica o chão, dá pulinhos e ajeita as penas
+      livre = false; voando = 0; b.tFica -= dt; alvos.pousado = 1;
+      if (b.tFica <= 0 || pessoaPerto(b.pos.x, b.pos.y, b.pos.z, 2.4)) decolarP(b);
+      else {
+        if ((b.tAcao -= dt) <= 0 && !b.acao) { const r = Math.random(), chao = b.pol.chao;
+          b.acao = chao && r < .35 ? 'bica' : chao && r < .55 ? 'pula' : r < .85 ? 'olha' : 'sacode'; b.ta = 0;
+          if (b.acao === 'olha') b.yawAlvo = b.yaw + (Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * 1.2);
+          if (b.acao === 'bica') b.acoes.bicar.reset().play();
+          if (b.acao === 'sacode') b.acoes.sacudir.reset().play();
+          if (b.acao === 'pula') { let ang = b.yaw + (Math.random() - .5) * 1.6, x = b.pos.x + Math.sin(ang) * .35, z = b.pos.z + Math.cos(ang) * .35;
+            if (Math.hypot(x - b.base0.x, z - b.base0.z) > .8) { ang = Math.atan2(b.base0.x - b.pos.x, b.base0.z - b.pos.z); x = b.pos.x + Math.sin(ang) * .35; z = b.pos.z + Math.cos(ang) * .35; }
+            b.yawAlvo = ang; b.pulo = { x0: b.pos.x, z0: b.pos.z, x, z }; } }
+        if (b.acao) { b.ta += dt; const t = b.ta;
+          if (b.acao === 'bica') { alvos.bicar = 1; alvos.pousado = 0; if (t > .95) b.acao = null; }
+          else if (b.acao === 'pula') { const s = Math.min(1, t / .28); b.pos.x = b.pulo.x0 + (b.pulo.x - b.pulo.x0) * s; b.pos.z = b.pulo.z0 + (b.pulo.z - b.pulo.z0) * s; b.pos.y = b.base0.y + Math.sin(s * Math.PI) * .16; if (t > .4) { b.pos.y = b.base0.y; b.acao = null; } }
+          else if (b.acao === 'sacode') { alvos.sacudir = 1; alvos.pousado = 0; if (t > .6) b.acao = null; }
+          else if (t > .6) b.acao = null;
+          if (!b.acao) b.tAcao = .6 + Math.random() * 1.8; }
+      }
+    }
+    // direção a partir do movimento: rumo, inclinação nas curvas e nariz para cima/baixo
+    if (livre) {
+      if (b.ant) { _qv.copy(b.pos).sub(b.ant).divideScalar(dt); b.vel.lerp(_qv, 1 - Math.exp(-8 * dt)); } else b.vel.set(0, 0, 0);
+      b.ant = (b.ant || new THREE.Vector3()).copy(b.pos);
+      const vh = Math.hypot(b.vel.x, b.vel.z);
+      if (vh > .25) { const novo = Math.atan2(b.vel.x, b.vel.z), d = angDif(novo, b.yaw); b.yaw += d * (1 - Math.exp(-6 * dt)); b.giro += (d * 6 - b.giro) * (1 - Math.exp(-3 * dt)); }
+      b.roll += (THREE.MathUtils.clamp(-b.giro * 1.7, -.7, .7) - b.roll) * (1 - Math.exp(-4 * dt));
+      b.pitch += (THREE.MathUtils.clamp(-Math.atan2(b.vel.y, Math.max(vh, .5)) * .8, -.6, .6) + pitchExtra - b.pitch) * (1 - Math.exp(-6 * dt));
+    } else {
+      b.ant = null; b.vel.set(0, 0, 0); b.giro = 0;
+      b.yaw += angDif(b.yawAlvo, b.yaw) * (1 - Math.exp(-7 * dt));
+      b.roll *= Math.exp(-8 * dt); b.pitch *= Math.exp(-8 * dt);
+    }
+    animarP(b, alvos, veloc, dt);
+    b.voo += (voando - b.voo) * (1 - Math.exp(-3 * dt));
+    b.g.position.copy(b.pos); b.g.rotation.set(0, b.yaw, 0); b.p.rotation.set(b.pitch, 0, b.roll, 'YXZ');
+    b.g.scale.setScalar(b.e.esc * TAM_PASSARO * (1 + .2 * b.voo));   // um pouco maiores voando, para aparecerem melhor
+  }
+}
 // folhas ao vento
 const NF = 40, folhas = new THREE.InstancedMesh(new THREE.PlaneGeometry(.22, .13), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8 }), NF);
 const dadosF = [];
 for (let i = 0; i < NF; i++) { dadosF.push({ x: (Math.random() - .5) * 26, y: Math.random() * 9, z: (Math.random() - .5) * 26, vx: .5 + Math.random() * .6, vy: .35 + Math.random() * .4, ph: Math.random() * 6, rx: Math.random() * 6, rs: 1.5 + Math.random() * 3 });
   folhas.setColorAt(i, new THREE.Color([0x6aa84f, 0x8bbd4a, 0xd8b43a, 0xe08a3a, 0x5b9a45][i % 5])); }
-folhas.frustumCulled = false; scene.add(folhas);
+folhas.frustumCulled = false; folhas.visible = false;   // sem folhas caindo do céu (nem entram na cena)
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 function atualizarAmbiente(dt) {
   ambTempo += dt; const k = ambK(), ks = k * k * (3 - 2 * k), u = ceuMat.uniforms;
@@ -479,11 +738,9 @@ function atualizarAmbiente(dt) {
   sunSp.material.opacity = ks * .95; sol.color.lerpColors(_c1.set(0xfff0d8), _c2.set(0xffd7a3), ks); hemi.color.lerpColors(_c1.set(0xe8f6ff), _c2.set(0xfff0dc), ks);
   for (const n of nuvens) { n.ang += n.v * dt; n.sp.position.set(Math.cos(n.ang) * n.r, n.y, Math.sin(n.ang) * n.r);
     n.sp.material.color.lerpColors(_c1.set(0x8d949a), _c2.set(0xfff0e0), ks); n.sp.material.opacity = .92 - ks * .15; }
-  for (const b of passaros) { const on = k > b.lim; b.g.visible = on; if (!on) continue; b.a += b.w * dt; const x = b.cx + Math.cos(b.a) * b.R, z = b.cz + Math.sin(b.a) * b.R;
-    b.g.position.set(x, b.y + Math.sin(ambTempo * .7 + b.ph) * 1.2, z); b.g.rotation.y = Math.atan2(-Math.sin(b.a) * Math.sign(b.w), Math.cos(b.a) * Math.sign(b.w)) ; b.g.rotation.z = -Math.sign(b.w) * .25;
-    const f = Math.sin(ambTempo * b.f + b.ph) * (Math.sin(ambTempo * .4 + b.ph) > .7 ? .12 : .75); b.aE.rotation.z = f; b.aD.rotation.z = -f; }
+  atualizarPassaros(dt, k);
   const px = player.position.x, pz = player.position.z; folhas.count = Math.round(8 + (NF - 8) * ks);
-  for (let i = 0; i < NF; i++) { const f = dadosF[i]; f.x += (f.vx + Math.sin(ambTempo * .8 + f.ph) * .4) * dt; f.z += Math.cos(ambTempo * .6 + f.ph) * .4 * dt; f.y -= f.vy * dt;
+  for (let i = 0; i < 0; i++) { const f = dadosF[i]; f.x += (f.vx + Math.sin(ambTempo * .8 + f.ph) * .4) * dt; f.z += Math.cos(ambTempo * .6 + f.ph) * .4 * dt; f.y -= f.vy * dt;
     if (f.y < .05) { f.y = 8 + Math.random() * 3; f.x = (Math.random() - .5) * 26 - 6; f.z = (Math.random() - .5) * 26; }
     if (f.x > 14) f.x -= 28;
     _d.position.set(px + f.x, f.y, pz + f.z); _d.rotation.set(f.rx + ambTempo * f.rs, ambTempo * f.rs * .6, f.ph); _d.scale.setScalar(1); _d.updateMatrix(); folhas.setMatrixAt(i, _d.matrix); }
@@ -676,7 +933,16 @@ function criarTarefas() {
       const caule = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .5, 6), mat(0x5a7a3a)); caule.position.y = .55; caule.rotation.z = .9; caule.name = 'caule';
       const flor = new THREE.Mesh(new THREE.IcosahedronGeometry(.16, 0), mat(0x8a7a6a, { flatShading: true })); flor.position.set(.22, .62, 0); flor.name = 'flor';
       g.add(vaso, caule, flor); add(g, x, 0, z); obst.push({ x, z, r: .32, planta: true });
-      tarefas.push({ tipo: 'regar', zona: zn.i, x, z, prog: 0, obj: g, cor: [0xff6b9a, 0xffc94a, 0x9b8cff, 0xff8a3d][(zn.i + k) % 4] }); }
+      const tr = { tipo: 'regar', zona: zn.i, x, z, prog: 0, obj: g, cor: [0xff6b9a, 0xffc94a, 0x9b8cff, 0xff8a3d][(zn.i + k) % 4] };
+      tarefas.push(tr); vestirPlanta(tr); }
+    // canteiros e floreiras da zona: regar faz as flores brotarem
+    for (const gf of Object.values(gruposFlor)) { if (gf.zona !== zn.i) continue;
+      const fl = (semente.canteiros ? semente : semente.concat(flores)).filter(f => f.gr === gf.id); if (!fl.length) continue;
+      let cx = 0, cz = 0; for (const f of fl) { cx += f.x; cz += f.z; } cx /= fl.length; cz /= fl.length;
+      const pt = fl.reduce((m, f) => Math.hypot(f.x - cx, f.z - cz) < Math.hypot(m.x - cx, m.z - cz) ? f : m, fl[0]);   // ponto da seta: a flor mais perto do meio
+      const tf = { tipo: 'regar', zona: zn.i, x: gf.id.startsWith('canteiro') ? cx : pt.x, z: gf.id.startsWith('canteiro') ? cz : pt.z, prog: 0, obj: null, gr: gf.id, fl, dur: 2.2,
+        cor: [0xff6b9a, 0xffc94a, 0x9b8cff, 0xff8a3d][zn.i % 4] };
+      gf.tarefa = tf; tarefas.push(tf); }
     zn.total = tarefas.filter(t => t.zona === zn.i).length;
     tarefas.filter(t => t.zona === zn.i).forEach(marcaTarefa);
   }
@@ -795,8 +1061,9 @@ const ELENCO = {
   tuninho:  { nome: 'Tuninho',       alt: 1.2 },
   pinhaldo: { nome: 'Seu Pinhaldo',  alt: 2.02 },
   dona:     { nome: 'Dona Pinhália', alt: 1.63 },
-  adol:     { nome: 'Adolescente',   alt: 1.69 },
-  vo:       { nome: 'Vô Pinhoto',    alt: 1.4 }
+  adol:     { nome: 'Tunéli',        alt: 1.69 },
+  vo:       { nome: 'Vô Pinhoto',    alt: 1.4 },
+  fabinho:  { nome: 'Fabinho',       alt: 1 }   // modelo do Firefly já na altura real (1,75 m)
 };
 const ORDEM = Object.keys(ELENCO).filter(k => k !== 'vo');   // o Vô Pinhoto é velhinho: só passeia pela praça
 /* ================= PERSONAGENS DO BLENDER (esqueleto e animações prontos) ================= */
@@ -804,6 +1071,15 @@ const ORDEM = Object.keys(ELENCO).filter(k => k !== 'vo');   // o Vô Pinhoto é
 let personagem = 'tuninho';
 try { personagem = localStorage.getItem('tuninhoPersonagem') || 'tuninho'; } catch (e) {}
 if (!ORDEM.includes(personagem)) personagem = 'tuninho';   // escolha antiga que saiu da lista
+// Pontos: cada tarefa vale 25 e a soma fica guardada. O Fabinho só é liberado ao chegar em PTS_DESBLOQ.
+const PRECO = { adol: 450, pinhaldo: 650, dona: 750, fabinho: 800 };   // moedinhas para desbloquear (o preço sobe a cada personagem); só o Tuninho começa liberado
+const PTS_TAREFA = { lixo: 5, varrer: 10, regar: 15 };   // moedinhas ganhas por tarefa
+let moedas = 0, ganhas = 0, lib = [], perfil = null, perfis = {}, master = false;   // moedas = saldo; ganhas = total já ganho (ranking); lib = personagens desbloqueados   // perfil = jogador atual {nome, cod, pts, pers}; perfis = todos, guardados neste navegador
+try { perfis = JSON.parse(localStorage.getItem('pracaLimpaPerfis4') || '{}') || {}; } catch (e) {}
+const salvarPerfis = () => { try { localStorage.setItem('pracaLimpaPerfis4', JSON.stringify(perfis)); } catch (e) {} };
+const bloqueado = k => !!PRECO[k] && !lib.includes(k);
+const rotuloNome = k => bloqueado(k) ? `🔒 ${ELENCO[k].nome} · 🪙 ${PRECO[k]}` : ELENCO[k].nome;
+if (bloqueado(personagem)) personagem = 'tuninho';
 const chars = {};
 function montarGLB(nome, gltf, textura, escala) {
   if (textura) { textura.flipY = false; textura.colorSpace = THREE.SRGBColorSpace; textura.anisotropy = 8; }
@@ -811,7 +1087,13 @@ function montarGLB(nome, gltf, textura, escala) {
   c.cena.scale.setScalar(escala);
   c.cena.traverse(o => {
     if (o.isMesh) { const ms = Array.isArray(o.material) ? o.material : [o.material];
-      ms.forEach(m => { if (textura && m.userData && m.userData.temTextura) { m.map = textura; m.needsUpdate = true; } });
+      ms.forEach(m => { if (textura && m.userData && (m.userData.temTextura || m.name === 'lagrange_material' || m.name === 'tripo_color')) { m.map = textura;
+        // Mesmo acabamento do Tuninho em todos: a textura aparece com a cor original (sem escurecer) e sem brilho plástico.
+        // As texturas dos outros (versão 3) foram ajustadas para ter os mesmos tons de pinha e de verde do Tuninho.
+        if (nome === 'fabinho') m.side = THREE.DoubleSide;   // malha do Firefly tem pequenas aberturas: de dois lados não aparece buraco
+        if (m.color) m.color.set(0xffffff); m.roughness = 1; m.metalness = 0; m.needsUpdate = true; }
+        // O braço esticado do Vô Pinhoto é uma peça à parte, sem textura: mesma cor de pele do outro braço dele.
+        if (m.name === 'pele_vo') { m.color.set(0xd99c5a); m.roughness = 1; m.metalness = 0; m.needsUpdate = true; } });
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }
     if (o.isBone) c.ossos[o.name] = o; });
   c.rest = {}; for (const k in c.ossos) c.rest[k] = c.ossos[k].quaternion.clone();   // pose de repouso: o figurante volta a ela a cada quadro
@@ -819,17 +1101,23 @@ function montarGLB(nome, gltf, textura, escala) {
   for (const cl of gltf.animations) { const a = c.mixer.clipAction(cl); a.play(); a.setEffectiveWeight(0); c.acoes[cl.name] = a; }
   if (c.acoes.jump) c.acoes.jump.timeScale = 0;
   if (c.acoes.wave) c.acoes.wave.setLoop(THREE.LoopRepeat);
+  if (nome === 'fabinho') for (const b of ['forearmL', 'forearmR']) if (c.ossos[b]) c.ossos[b].userData.mao = .33;   // antebraço longo (1,75 m): a mão fica mais longe do cotovelo
   corpo.add(c.cena); chars[nome] = c;
 }
-function trocarPersonagem(passo) { if (!carregado) return; escolherPersonagem(ORDEM[(ORDEM.indexOf(personagem) + passo + ORDEM.length) % ORDEM.length]); }
+function trocarPersonagem(passo) { if (!carregado) return;
+  if (fin.festaNova) { fin.festaNova = false; $('ovT').textContent = 'Praça renovada!'; } escolherPersonagem(ORDEM[(ORDEM.indexOf(personagem) + passo + ORDEM.length) % ORDEM.length]); }
 $('bAnt').addEventListener('click', () => trocarPersonagem(-1));
 $('bProx').addEventListener('click', () => trocarPersonagem(1));
-addEventListener('keydown', e => { if (selecionando() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); trocarPersonagem(e.key === 'ArrowLeft' ? -1 : 1); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (selecionando() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); trocarPersonagem(e.key === 'ArrowLeft' ? -1 : 1); } });
 // tela de escolha: antes de começar e depois do fim
 function selecionando() { return carregado && !$('ov').hidden && (estado === 'pronto' || estado === 'fim'); }
 let modoSel = false;
 function atualizarSelecao(dt) {
-  const sel = selecionando(), c = chars[personagem];
+  const sel = selecionando(), c = chars[personagem], bloq = sel && bloqueado(personagem);
+  $('cadeado').style.display = bloq ? 'grid' : 'none';   // personagem bloqueado: aparece normal, com o cadeado na frente
+  if (sel) { const nt = rotuloNome(personagem), ji = master ? 'CEO · modo livre' : perfil ? `${perfil.nome} · 🪙 ${moedas}` : ''; if ($('nomeP').textContent !== nt) $('nomeP').textContent = nt; if ($('jogInfo').textContent !== ji) $('jogInfo').textContent = ji; }
+  $('bDesb').hidden = !bloq; if (bloq) { const tb = 'Desbloquear · 🪙 ' + PRECO[personagem]; if ($('bDesb').textContent !== tb) $('bDesb').textContent = tb; }
+  if (carregado) $('bJogar').disabled = bloq || !perfil;
   if (sel !== modoSel) {
     modoSel = sel; $('ov').classList.toggle('sel', sel); frame.classList.toggle('sel', sel);
     if (sel) { player.position.set(0, 0, 3.2); altura = 0; corpo.position.y = 0; sombra.position.y = .035; rumo = 0; player.rotation.y = 0; vel.set(0, 0, 0); camYaw = camYawAlvo = 0; }
@@ -852,7 +1140,7 @@ const eixoX = new THREE.Vector3(), eixoZ = new THREE.Vector3(), eixoY = new THRE
 function poseGLB(dt, mov, rapidez, segura, extraBraco = 0, giroTronco = 0, inclTronco = 0) {
   const c = chars[personagem]; if (!c) return;
   const a = c.acoes, ar = !noChao;
-  const festa = acaoAtual === 'festa' ? Math.sin(Math.min(1, acaoT / 1.6) * Math.PI) : 0;
+  const festa = fin.festaNova && modoSel ? 1 : acaoAtual === 'festa' ? Math.sin(Math.min(1, acaoT / 1.6) * Math.PI) : 0;   // personagem recém-desbloqueado fica acenando
   const acena = festa && a.wave ? festa : 0;
   a.idle && a.idle.setEffectiveWeight((ar ? 0 : 1 - mov) * (1 - acena));
   a.walk && (a.walk.setEffectiveWeight((ar ? 0 : mov) * (1 - acena)), a.walk.timeScale = Math.max(.7, rapidez / 2.2));
@@ -879,15 +1167,39 @@ scene.add(ferr);
 //  varrer  = como no desenho: mão direita alta no peito, esquerda mais baixa, vassoura na diagonal
 //  regar   = braço direito esticado para frente segurando o regador pela alça
 //  carrega = os dois braços para frente segurando o lixo
+// Corrida: além de acelerar o ritmo dos passos, a passada fica maior (pernas abrem mais, joelhos dobram mais, braços balançam mais, corpo inclina).
+// Vale para quem não tem clipe de corrida próprio: mede o quanto cada osso já está balançando na caminhada e amplia isso, na mesma fase do passo.
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3();
+// Troca suave entre as animações (parado, andar, pular...): os pesos mudam em ~0,06 s em vez de saltar de um quadro para o outro
+function suavizarPesos(c, dt) {
+  c.ws = c.ws || {}; const k = 1 - Math.exp(-16 * dt);
+  for (const n in c.acoes) { const a = c.acoes[n], alvo = a.getEffectiveWeight(), v = c.ws[n] === undefined ? alvo : c.ws[n] + (alvo - c.ws[n]) * k; c.ws[n] = Math.abs(v - alvo) < .002 ? alvo : v; a.setEffectiveWeight(c.ws[n]); }
+}
+function pitchOsso(os, filho, fwd) { os.getWorldPosition(_pa); if (filho.isBone) filho.getWorldPosition(_pb); else ondeMao(os, _pb); _pb.sub(_pa); return Math.atan2(_pb.dot(fwd), -_pb.y); }
+function esticarCorrida(c, k, mov, eixo, fwd, bracos) {
+  const o = c.ossos, kk = k * Math.min(1, mov * 1.5); if (kk < .02) return;
+  const gT = 1 + 1.0 * kk, gK = 1 + .9 * kk, gA = 1 + .9 * kk, gE = 1 + .8 * kk;
+  for (const s of ['L', 'R']) {
+    const th = o['thigh' + s], sh = o['shin' + s], ft = o['foot' + s]; if (!th || !sh || !ft) continue;
+    girarMundo(th, eixo, -(gT - 1) * pitchOsso(th, sh, fwd));                                   // pernas balançam mais longe
+    girarMundo(sh, eixo, (gK - 1) * Math.max(0, pitchOsso(th, sh, fwd) - pitchOsso(sh, ft, fwd)));   // joelho dobra mais
+    if (bracos) { const ua = o['upper_arm' + s], fa = o['forearm' + s]; if (!ua || !fa) continue;
+      girarMundo(ua, eixo, -(gA - 1) * pitchOsso(ua, fa, fwd));
+      girarMundo(fa, eixo, -(gE - 1) * Math.max(0, pitchOsso(fa, {}, fwd) - pitchOsso(ua, fa, fwd))); }
+  }
+  girarMundo(o.spine, eixo, .2 * kk);   // inclina para a frente
+}
 function poseGLB2(dt, mov, rapidez, modo, kF, vaiVem) {
   const c = chars[personagem]; if (!c) return;
   const a = c.acoes, ar = !noChao;
-  const festa = acaoAtual === 'festa' ? Math.sin(Math.min(1, acaoT / 1.6) * Math.PI) : 0;
+  const festa = fin.festaNova && modoSel ? 1 : acaoAtual === 'festa' ? Math.sin(Math.min(1, acaoT / 1.6) * Math.PI) : 0;
   const acena = festa && a.wave && !modo ? festa : 0;
   a.idle && a.idle.setEffectiveWeight((ar ? 0 : 1 - mov) * (1 - acena));
   a.walk && (a.walk.setEffectiveWeight((ar ? 0 : mov) * (1 - acena)), a.walk.timeScale = Math.max(.7, rapidez / 2.2));
   a.wave && a.wave.setEffectiveWeight(acena);
   a.talk && a.talk.setEffectiveWeight(0);
+  if (a.run) { const rk = THREE.MathUtils.clamp((rapidez - A.velAndar) / (A.velCorrer - A.velAndar), 0, 1), mv = (ar ? 0 : mov) * (1 - acena);   // quem tem clipe de corrida (Fabinho) troca do andar para o correr
+    a.run.setEffectiveWeight(0); }   // sem clipe de corrida: correr = os mesmos passos da caminhada, só mais rápidos (igual para todos)
   if (a.jump) { a.jump.setEffectiveWeight(ar || agacha > 0 ? 1 - acena : 0);
     const d = a.jump.getClip().duration; a.jump.time = agacha > 0 ? d * .25 : d * THREE.MathUtils.clamp(.42 + (4.3 - vy) / 8.6 * .3, .42, .72); }
   c.mixer.update(dt); c.cena.updateMatrixWorld(true);
@@ -900,13 +1212,15 @@ function poseGLB2(dt, mov, rapidez, modo, kF, vaiVem) {
   if (wv > .01 && kF > .01) { girarMundo(o.spine, eixoY, vaiVem * .28 * kF * wv); girarMundo(o.spine, eixoX, .12 * kF * wv); }
   if (wr > .01 && kF > .01) girarMundo(o.spine, eixoX, .12 * kF * wr);
   // braço direito
-  girarMundo(o.upper_armR, eixoX, -.55 * wv - 1.15 * wr - .85 * wc);
-  girarMundo(o.upper_armR, eixoZ, .5 * wv + .08 * wr + .18 * wc);
-  girarMundo(o.forearmR, eixoX, -1.45 * wv - .15 * wr - .5 * wc);
+  // o Fabinho tem braços longos (1,75 m): ao carregar, braços retos para a frente e sem fechar para dentro (senão as mãos se cruzam em X)
+  const fab = personagem === 'fabinho', cX = fab ? .95 : .85, cZ = fab ? 0 : .18, cF = fab ? .3 : .5;
+  girarMundo(o.upper_armR, eixoX, -.55 * wv - 1.15 * wr - cX * wc);
+  girarMundo(o.upper_armR, eixoZ, .5 * wv + .08 * wr + cZ * wc);
+  girarMundo(o.forearmR, eixoX, -1.45 * wv - .15 * wr - cF * wc);
   // braço esquerdo
-  girarMundo(o.upper_armL, eixoX, -.35 * wv - .85 * wc);
-  girarMundo(o.upper_armL, eixoZ, -.08 * wv - .18 * wc);
-  girarMundo(o.forearmL, eixoX, -.55 * wv - .5 * wc);
+  girarMundo(o.upper_armL, eixoX, -.35 * wv - cX * wc);
+  girarMundo(o.upper_armL, eixoZ, -.08 * wv - cZ * wc);
+  girarMundo(o.forearmL, eixoX, -.55 * wv - cF * wc);
   if (acaoAtual === 'erro') { const k = Math.max(0, Math.min(1, acaoT / .1, (.9 - acaoT) / .2)); girarMundo(o.head, eixoY, Math.sin(acaoT * 22) * .35 * k); }
   if (acaoAtual) { acaoT += dt; if (acaoT > (acaoAtual === 'festa' ? 1.6 : .9)) acaoAtual = null; }
   if (acaoAtual === 'festa' && acaoT < .05 && noChao) pular(.6);
@@ -922,7 +1236,7 @@ function atualizarHUD() {
   let f = 0, tot = 0;
   for (const z of ZONAS) { const p = Math.round(z.feito / z.total * 100); f += z.feito; tot += z.total;
     const el = $('z' + z.i); el.querySelector('em').textContent = p + '%'; el.querySelector('i span').style.width = p + '%'; el.classList.toggle('ok', z.completa); }
-  $('hTotal').textContent = Math.round(f / tot * 100) + '%';
+  $('hTotal').textContent = Math.round(f / tot * 100) + '%'; $('hPts').textContent = master ? '👑 CEO · modo livre' : '🪙 ' + moedas + (perfil ? ' · ' + perfil.nome : '');
 }
 const flocos = [];
 const geoPart = new THREE.BoxGeometry(.06, .06, .02), matPart = {};
@@ -935,7 +1249,9 @@ function particulas(pos, cor, n = 14, forca = 2.5, vida = .9) {
 
 /* ================= REGRAS ================= */
 function concluir(t) { caoE.festa = 1.4;
-  t.feito = true; const zn = ZONAS[t.zona]; zn.feito++; atualizarHUD();
+  t.feito = true; const zn = ZONAS[t.zona]; zn.feito++;
+  const gan = master ? 0 : PTS_TAREFA[t.tipo] || 5; moedas += gan; ganhas += gan; if (perfil && !master) { perfil.moedas = moedas; perfil.total = ganhas; perfil.t = Date.now(); salvarPerfis(); salvarOnline(); }
+  atualizarHUD(); if (gan) toast('+' + gan + ' 🪙', .9);
   if (zn.feito >= zn.total && !zn.completa) {
     zn.completa = true; acao('festa'); toast(`${zn.nome} limpinho! A cor voltou.`, 2.6);
     som(520, .15); setTimeout(() => som(660, .15), 140); setTimeout(() => som(880, .3), 280);
@@ -963,8 +1279,10 @@ function atualizarTarefas(dt) {
   alvoTarefa = null; let melhor = 1.45;
   if (!carregando && ferrAtual) for (const t of tarefas) {
     if (t.feito || t.tipo !== ferrAtual) continue;
-    const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 1.6) continue;
-    const fr = Math.cos(Math.atan2(t.x - p.x, t.z - p.z) - rumo);   // 1 = bem na frente
+    let d = Math.hypot(t.x - p.x, t.z - p.z), ax = t.x, az = t.z;
+    if (t.fl) { d = 99; for (const f of t.fl) { const df = Math.hypot(f.x - p.x, f.z - p.z); if (df < d) { d = df; ax = f.x; az = f.z; } } d = Math.max(0, d - .35); }   // grupo de flores: vale a flor mais perto
+    if (d > 1.6) continue;
+    const fr = Math.cos(Math.atan2(ax - p.x, az - p.z) - rumo);   // 1 = bem na frente
     const nota = d - fr * .3; if (nota < melhor) { melhor = nota; alvoTarefa = t; }
   }
   $('usar').textContent = alvoTarefa ? ({ varrer: 'Varrer', regar: 'Regar' })[alvoTarefa.tipo] : 'Pular';
@@ -984,16 +1302,19 @@ function atualizarTarefas(dt) {
   if (segura) {
     const t = alvoTarefa;
     {
-      t.prog = Math.min(1, t.prog + dt / (t.tipo === 'varrer' ? 1.1 : 1.4));
+      t.prog = Math.min(1, t.prog + dt / (t.dur || (t.tipo === 'varrer' ? 1.1 : 1.4)));
       if (t.tipo === 'varrer') { const k = 1 - t.prog; t.obj.scale.setScalar(Math.max(.05, k)); t.obj.material.opacity = k;
         if (Math.random() < dt * 14) particulas(_v.set(t.x, .15, t.z), [0x9a6b2f, 0xb07a35, 0xc9b38a], 2, 1.5, .6);
         if (Math.random() < dt * 5) som(900 + Math.random() * 400, .05, 'triangle', .015); }
+      else if (t.fl) { }   // canteiro ou floreira: as flores crescem em atualizarFlores conforme t.prog
+      else if (t.obj.userData.pl) posePlanta(t);   // planta do Blender: levanta, abre e ganha cor conforme a água
       else { const caule = t.obj.getObjectByName('caule'), flor = t.obj.getObjectByName('flor');
         caule.rotation.z = .9 * (1 - t.prog); flor.position.set(.22 * (1 - t.prog), .62 + .2 * t.prog, 0); flor.scale.setScalar(1 + t.prog * .8);
-        flor.material.color.lerpColors(new THREE.Color(0x8a7a6a), new THREE.Color(t.cor), t.prog);
+        flor.material.color.lerpColors(new THREE.Color(0x8a7a6a), new THREE.Color(t.cor), t.prog); }
+      if (t.tipo === 'regar') {
         if (Math.random() < dt * 20) { ferramentas.regar.getWorldPosition(_v); _v.y += .05; particulas(_v, 0x7ad3ff, 1, 1.2, .5); } }
       if (t.prog >= 1) {
-        if (t.tipo === 'varrer') scene.remove(t.obj); else particulas(new THREE.Vector3(t.x, .8, t.z), t.cor, 18, 2);
+        if (t.tipo === 'varrer') scene.remove(t.obj); else if (t.fl) for (let q = 0; q < t.fl.length; q += 4) particulas(new THREE.Vector3(t.fl[q].x, t.fl[q].y + .9, t.fl[q].z), [t.cor, 0xffffff, 0xffe066], 2, 1.6); else particulas(new THREE.Vector3(t.x, .8, t.z), t.cor, 18, 2);
         som(t.tipo === 'varrer' ? 700 : 760, .12); concluir(t);
       }
     }
@@ -1019,7 +1340,6 @@ function pintar(total) {
     c.mat.color.lerpColors(c.suja, c.cor, kk); if (c.emis) c.mat.emissiveIntensity = c.emis * kk; }
   scene.background.lerpColors(corCeuSujo, corCeuLimpo, total); scene.fog.color.copy(scene.background);
   sol.intensity = 1.6 + total * .9; hemi.intensity = 1.2 + total * .5;
-  for (const f of flores) { const k = THREE.MathUtils.clamp((ZONAS[f.zona].mostrada - .5 - f.d * .5) * 3, 0, 1); f.m.scale.setScalar(.01 + k); }
   const fz = ZONAS[2].mostrada > .97 ? 1 : 0; agua.material.opacity += (fz * .85 - agua.material.opacity) * .05; jato.material.opacity += (fz * .55 - jato.material.opacity) * .05;
   jato.scale.y = 1 + Math.sin(tempoJogo * 6) * .08 * fz;
   if (coracao) coracao.scale.setScalar(1.2 * (1 + (ZONAS[0].completa ? Math.sin(tempoJogo * 4) * .06 : 0)));
@@ -1041,36 +1361,159 @@ function zonaMaisPerto() { const p = player.position; let b = 0, d = 1e9; for (c
 
 /* ================= INÍCIO E FIM ================= */
 function comecar() {
+  if (!perfil || bloqueado(personagem)) return;
+  fin.festaNova = false;
+  if (!master) { perfil.pers = personagem; salvarPerfis(); salvarOnline(); }
   try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
   if (carregando) scene.remove(carregando.obj); criarTarefas(); carregando = null; mostrarFerramenta(null);
   tempoJogo = 0; player.position.set(0, 0, 3.2); rumo = 0; vel.set(0, 0, 0); camYaw = camYawAlvo = 0;
+  if (colo.ativo) coloAbortar(); colo.feita = false; colo.espera = 0;
   npcReset(); estado = 'jogando'; $('ov').hidden = true; atualizarHUD(); toast('Siga a seta até a primeira sujeira!', 2.4);
 }
 function fimDeJogo() {
   estado = 'fim'; const novo = !recorde || tempoJogo < recorde; if (novo) { recorde = tempoJogo; try { localStorage.setItem('pracaLimpaRecorde', recorde); } catch (e) {} }
-  fin.novo = novo; setTimeout(iniciarFinal, 1800);   // a última área acende e então começa a festa
+  salvarOnline(true); fin.novo = novo; setTimeout(iniciarFinal, 1800);   // a última área acende e então começa a festa
 }
 function mostrarFim() {
-  acao('festa');
+  fin.festaNova = false; acao('festa');
   $('ovT').textContent = 'Praça renovada!';
   $('ovP').textContent = `Você deixou as 4 áreas limpas em ${fmt(tempoJogo)}.` + (fin.novo ? ' Novo recorde!' : ` Recorde: ${fmt(recorde)}.`) + ' Obrigado por cuidar da praça de Tunas!';
   $('bJogar').textContent = 'Jogar de novo'; $('ov').hidden = false; $('bJogar').focus({ preventScroll: true });
 }
 function pausar() {
-  if (estado === 'jogando') { estado = 'pausa'; $('ovT').textContent = 'Pausa'; $('ovP').textContent = 'A praça espera por você.'; $('bJogar').textContent = 'Continuar'; $('ov').hidden = false; }
-  else if (estado === 'pausa') { estado = 'jogando'; $('ov').hidden = true; }
+  if (estado === 'jogando') { estado = 'pausa'; $('ovT').textContent = 'Pausa'; $('ovP').textContent = 'A praça espera por você.'; $('bJogar').textContent = 'Continuar'; $('bSair').hidden = false; $('ov').hidden = false; }
+  else if (estado === 'pausa') { estado = 'jogando'; $('bSair').hidden = true; $('ov').hidden = true; }
 }
 $('bJogar').addEventListener('click', () => estado === 'pausa' ? pausar() : comecar());
+// Sair (só na pausa): larga a partida e volta para a tela de escolha de personagem, com a praça suja de novo
+const textoInicio = $('ovP').textContent;
+function sair() {
+  if (estado !== 'pausa') return;
+  if (carregando) scene.remove(carregando.obj); carregando = null; mostrarFerramenta(null); usando = usandoBotao = false;
+  if (colo.ativo) coloAbortar();
+  criarTarefas(); npcReset(); atualizarHUD(); tempoJogo = 0; $('hTempo').textContent = fmt(0);
+  estado = 'pronto'; $('bSair').hidden = true;
+  $('ovT').textContent = 'Praça Limpa'; $('ovP').textContent = textoInicio + (recorde ? ` Seu recorde: ${fmt(recorde)}.` : '');
+  $('bJogar').textContent = 'Começar'; $('ov').hidden = false; $('bJogar').focus({ preventScroll: true });
+}
+$('bSair').addEventListener('click', sair);
 $('bPause').addEventListener('click', () => (estado === 'jogando' || estado === 'pausa') && pausar());
+
+/* ================= JOGADORES: nome + código de 4 caracteres, progresso e ranking ================= */
+const CODCH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sem 0/O/1/I para não confundir
+const novoCodigo = () => { let c; do { c = Array.from({ length: 4 }, () => CODCH[Math.floor(Math.random() * CODCH.length)]).join(''); } while (Object.values(perfis).some(p => p.cod === c)); return c; };
+const MASTER = { nome: 'CEO', sal: 'd0377561f6a250cf53d4ffe8c38b1fa0', it: 200000, hash: 'acb74380900ba24d2d54f210a8c76f773b7a795af01843495f69f98ce47678fc', master: true };   // login master: não ganha moedas, não salva nada e tem todos os personagens liberados; a senha não fica escrita aqui, só o resumo dela (PBKDF2)
+async function senhaMasterOk(s) { try { const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(s.trim().toUpperCase()), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(MASTER.sal.match(/../g), x => parseInt(x, 16)), iterations: MASTER.it }, key, 256);
+  return Array.from(new Uint8Array(bits), x => x.toString(16).padStart(2, '0')).join('') === MASTER.hash; } catch (e) { return false; } }
+let pfPend = null;
+const pfMsg = s => { $('pfMsg').textContent = s; };
+function desenharRank() {
+  const top = (rankOn || Object.values(perfis)).slice().sort((a, b) => (b.total || 0) - (a.total || 0) || a.nome.localeCompare(b.nome)).slice(0, 5), ol = $('rank'); ol.textContent = ''; $('rankInfo').textContent = rankOn ? '🌐 Ranking online' : 'Ranking só deste aparelho (online indisponível agora)';
+  if (!top.length) { const li = document.createElement('li'); li.textContent = 'Ninguém jogou ainda: seja o primeiro!'; li.style.cursor = 'default'; ol.append(li); return; }
+  top.forEach((p, i) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
+    a.textContent = `${i + 1}. ${p.nome}`; b.textContent = `🪙 ${p.total || 0}`; li.append(a, b);
+    li.onclick = () => { if (pfPend) return; $('pfNome').value = p.nome; $('pfCod').hidden = false; $('pfCod').value = ''; $('pfCod').focus(); pfMsg(`Digite o código de ${p.nome} para continuar.`); };
+    ol.append(li); });
+}
+function abrirPerfil() {
+  pfPend = null; perfil = null; moedas = 0; ganhas = 0; lib = []; master = false; $('pfCod').type = 'text'; $('pfCod').maxLength = 4;
+  let ult = ''; try { ult = localStorage.getItem('pracaLimpaUltimo4') || ''; } catch (e) {}
+  $('pfNome').disabled = false; $('pfNome').value = ult; $('pfCod').hidden = true; $('pfCod').value = ''; $('pfCodigo').hidden = true; $('pfOk').textContent = 'Entrar';
+  pfMsg('Digite seu nome. Quem é novo recebe um código de 4 letras e números para continuar depois de onde parou.');
+  desenharRank(); $('perfilOv').hidden = false; if (carregado) atualizarHUD();
+}
+function logar(p) {
+  perfil = p; moedas = p.moedas || 0; ganhas = p.total || 0; lib = (p.lib || []).slice(); pfPend = null; master = !!p.master; if (master) lib = Object.keys(PRECO);
+  personagem = ORDEM.includes(p.pers) && !bloqueado(p.pers) ? p.pers : 'tuninho';
+  if (!p.master) { try { localStorage.setItem('pracaLimpaUltimo4', p.nome); } catch (e) {} }
+  if (carregado) { escolherPersonagem(personagem); atualizarHUD(); }
+  $('perfilOv').hidden = true;
+}
+// --- ranking online: banco de dados do próprio jogo (coleção 'ranking', um documento por jogador). O código não é guardado: só um hash dele.
+const sha = async s => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'x' + h.toString(16).padStart(8, '0') + s.length; } };
+const comTempo = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo')), ms))]);
+let dbR = null, rankOn = null, pfOcupado = false, tSalvar = 0;
+function salvarOnline(agora) {   // guarda pontos e personagem do jogador atual (com pequena espera, para não escrever a cada tarefa)
+  if (!dbR || !perfil || !perfil.id || !perfil.h) return;
+  clearTimeout(tSalvar);
+  tSalvar = setTimeout(() => { try { Promise.resolve(dbR.doc('ranking/' + perfil.id).set({ nome: perfil.nome, h: perfil.h, moedas: perfil.moedas || 0, total: perfil.total || 0, lib: perfil.lib || [], pers: perfil.pers || 'tuninho', t: perfil.t || Date.now() })).catch(() => {}); } catch (e) {} }, agora ? 0 : 2500);
+}
+function assinarRank() { try { dbR.collection('ranking').onSnapshot(snap => { rankOn = snap.docs.map(d => d.data()).filter(d => d && d.nome && isFinite(d.total)); desenharRank(); }); } catch (e) {} }
+if (window.claude && claude.use) claude.use('db').then(d => { dbR = d || null; if (dbR) assinarRank(); }).catch(() => {});
+addEventListener('pagehide', () => salvarOnline(true));
+async function pfEntrar() {
+  if (pfPend) return logar(pfPend);
+  if (pfOcupado) return;
+  const nome = $('pfNome').value.replace(/\s+/g, ' ').trim().slice(0, 12), low = nome.toLowerCase(), key = 'p_' + low;
+  if (!nome) return pfMsg('Digite o seu nome.');
+  if (low === MASTER.nome.toLowerCase()) {   // login master: a senha aparece como asteriscos
+    const cod = $('pfCod').value.trim(); $('pfCod').hidden = false; $('pfCod').type = 'password';
+    if (!cod) { $('pfCod').focus(); return pfMsg('Digite a senha.'); }
+    pfMsg('Conferindo…'); if (!(await senhaMasterOk(cod))) return pfMsg('Código incorreto.');
+    return logar(MASTER);
+  }
+  pfOcupado = true; $('pfOk').disabled = true; pfMsg('Procurando…');
+  try {
+    const id = dbR ? (await sha('nome:' + low)).slice(0, 24) : null;
+    let on = null;   // null = sem internet/banco; false = não existe online; objeto = jogador online
+    if (id) { try { const s = await comTempo(dbR.doc('ranking/' + id).get(), 8000); on = s.exists ? s.data() : false; } catch (e) { on = null; } }
+    const zerar = pfZerar === key; pfZerar = ''; if (zerar && on) on = false;   // recomeço: ignora o jogador antigo desse nome
+    const loc = zerar ? null : perfis[key], idOk = on === null ? null : id;
+    if (on || loc) {
+      const quem = on ? on.nome : loc.nome, cod = $('pfCod').value.trim().toUpperCase();
+      $('pfCod').hidden = false;
+      if (!cod) { $('pfCod').focus(); return pfMsg(`${quem} já joga aqui. Digite o código de 4 caracteres para continuar de onde parou.`); }
+      const ok = on ? on.h === await sha(id + ':' + cod) : cod === loc.cod;
+      if (!ok) return pfMsg('Código incorreto. Confira as 4 letras e números.');
+      const base = on && (!loc || (on.t || 0) >= (loc.t || 0)) ? on : (loc || on);   // vale o registro mais recente (online ou deste aparelho)
+      const p = { nome: quem, cod, moedas: base.moedas || 0, total: base.total || 0, lib: (base.lib || []).slice(), t: base.t || 0, pers: base.pers || 'tuninho', id: idOk, h: idOk ? await sha(idOk + ':' + cod) : null };
+      perfis[key] = p; salvarPerfis(); logar(p); salvarOnline(true); return;
+    }
+    const np = { nome, cod: novoCodigo(), moedas: 0, total: 0, lib: [], t: Date.now(), pers: 'tuninho', id: idOk, h: null }; if (idOk) np.h = await sha(idOk + ':' + np.cod);
+    perfis[key] = np; salvarPerfis(); pfPend = np; perfil = np; salvarOnline(true); perfil = null;
+    $('pfNome').disabled = true; $('pfCod').hidden = true; $('pfOk').textContent = 'Continuar';
+    $('pfCodigo').textContent = np.cod; $('pfCodigo').hidden = false;
+    pfMsg(`Bem-vindo, ${nome}! Anote este código: é ele que confirma que você é você para continuar de onde parou. Se esquecer, terá que começar do zero.`);
+  } finally { pfOcupado = false; $('pfOk').disabled = false; }
+}
+// "Recomeçar progresso do zero": dois cliques (o segundo confirma) e o nome digitado volta a ser um jogador novo, com código novo
+let pfZerar = '', pfZeroT = 0;
+$('pfZero').addEventListener('click', e => {
+  e.preventDefault(); const lk = $('pfZero'), nome = $('pfNome').value.replace(/\s+/g, ' ').trim().slice(0, 12);
+  if (pfPend || pfOcupado) return;
+  if (!nome) return pfMsg('Digite o nome que quer recomeçar do zero.');
+  if (!pfZeroT) { lk.textContent = `Confirmar: apagar o progresso de ${nome}`; pfMsg(`Isso apaga as moedas e os personagens liberados de ${nome}. Clique de novo para confirmar.`);
+    pfZeroT = setTimeout(() => { pfZeroT = 0; lk.textContent = 'Recomeçar progresso do zero'; }, 7000); return; }
+  clearTimeout(pfZeroT); pfZeroT = 0; lk.textContent = 'Recomeçar progresso do zero';
+  pfZerar = 'p_' + nome.toLowerCase(); pfEntrar();
+});
+$('pfNome').addEventListener('input', () => { const m = $('pfNome').value.trim().toLowerCase() === MASTER.nome.toLowerCase(); $('pfCod').type = m ? 'password' : 'text'; $('pfCod').maxLength = m ? 40 : 4; });
+$('pfOk').addEventListener('click', pfEntrar);
+for (const id of ['pfNome', 'pfCod']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') pfEntrar(); });
+$('bTrocar').addEventListener('click', () => { if (estado === 'pronto' || estado === 'fim') abrirPerfil(); });
+// desbloquear personagem com as moedinhas (gasta o preço do saldo)
+let avT = 0;
+function avisoDesb(s) { const el = $('avisoDesb'); el.textContent = s; el.style.display = 'block'; clearTimeout(avT); avT = setTimeout(() => { el.style.display = 'none'; }, 3500); }
+$('bDesb').addEventListener('click', () => {
+  const k = personagem; if (!perfil || !bloqueado(k)) return;
+  if (moedas < PRECO[k]) return avisoDesb('Você não tem moedas suficientes. Continue jogando!');
+  moedas -= PRECO[k]; lib.push(k); perfil.moedas = moedas; perfil.lib = lib.slice(); perfil.t = Date.now(); salvarPerfis(); salvarOnline(true);
+  fin.festaNova = true; $('ovT').textContent = `Parabéns! Você desbloqueou ${ELENCO[k].nome}!`; atualizarHUD();
+});
+abrirPerfil();
 
 /* ================= ENTRADA ================= */
 const tecla = {};
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;   // digitando o nome
   const k = e.key.toLowerCase(); tecla[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && estado === 'jogando') e.preventDefault();
   if (k === 'p' && !e.repeat) pausar();
   if (k === '1' && !e.repeat) alternar('varrer');
   if (k === '2' && !e.repeat) alternar('regar');
+  if (k === 'a' && !e.repeat && estado === 'jogando') alternar(!ferrAtual ? 'varrer' : ferrAtual === 'varrer' ? 'regar' : ferrAtual);   // A: vassoura → regador → nenhuma
   if ((k === 'q' || k === 'r') && !e.repeat) { camYawAlvo += k === 'q' ? Math.PI / 4 : -Math.PI / 4; ultimoMouse = performance.now(); }
   if ((k === ' ' || k === 'e') && estado === 'jogando' && !e.repeat) { if (alvoTarefa) usando = true; else if (k === ' ') pular(); }
 });
@@ -1137,7 +1580,7 @@ function atualizarPersonagem(dt, controlavel) {
   const trabalhando = (usando || usandoBotao) && alvoTarefa;
   if (controlavel && !trabalhando) {
     if (tecla.w || tecla.arrowup) iz -= 1; if (tecla.s || tecla.arrowdown) iz += 1;
-    if (tecla.a || tecla.arrowleft) ix -= 1; if (tecla.d || tecla.arrowright) ix += 1;
+    if (tecla.arrowleft) ix -= 1; if (tecla.d || tecla.arrowright) ix += 1;
     if (toque && !toque.mouse) { const d = Math.hypot(toque.dx, toque.dy); if (d > 8) { ix = toque.dx / d; iz = toque.dy / d; forcaStick = Math.min(1, d / 60); } }
   }
   const len = Math.hypot(ix, iz); if (len > 1e-3) { ix /= len; iz /= len; }
@@ -1204,7 +1647,7 @@ function montarCao(gltf) {
 function donoDoCao() { return personagem === 'tuninho' ? { p: player.position, r: rumo } : { p: figs.tuninho.grupo.position, r: figs.tuninho.rumo }; }
 function caoPertoDoDono() { const d = donoDoCao(); caoE.rumo = d.r; caoE.x = d.p.x - Math.cos(d.r) * .9; caoE.z = d.p.z + Math.sin(d.r) * .9; caoE.y = alturaChao(caoE.x, caoE.z); caoE.vel = 0; }
 const figs = {};
-const CASA = { pinhaldo: { x: -5.5, z: 5 }, dona: { x: 5.5, z: 5 }, vo: { x: -6, z: -3.5 }, adol: { x: -4, z: -4.5 } };   // onde cada um passeia
+const CASA = { pinhaldo: { x: -5.5, z: 5 }, dona: { x: 5.5, z: 5 }, vo: { x: -6, z: -3.5 }, adol: { x: -4, z: -4.5 }, fabinho: { x: 4.8, z: 4.4 } };   // onde cada um passeia
 const RITMO = { pinhaldo: 1.15, dona: 1.0, vo: .55 };
 for (const k of Object.keys(ELENCO)) {
   const f = figs[k] = { grupo: new THREE.Group(), nome: k, modo: k === 'tuninho' ? 'corre' : k === 'adol' ? 'danca' : 'passeia', casa: CASA[k], vmax: k === 'tuninho' ? 1.9 : RITMO[k] || 1.15,
@@ -1215,6 +1658,7 @@ for (const k of Object.keys(ELENCO)) {
 // põe o figurante no seu lugar de partida
 function posicionarFig(f) {
   f.rota = null; f.alvo = null; f.vel = 0; f.acena = 0; f.y = 0; f.fila = []; f.passo = null; f.carga = null;
+  if (f.nome === 'fabinho') { f.fb = null; f.espera = 1.5; if (figs.vo) figs.vo.entrev = false; }
   if (f.modo === 'casal' && f.nome === 'dona') { f.grupo.position.set(CASA.pinhaldo.x + .9, 0, CASA.pinhaldo.z); f.rumo = 0; }
   else if (f.modo === 'danca') {   // começa no degrau do meio da arquibancada, já andando
     const zD = ZONAS[2].z - 5; f.grupo.position.set(-3.5, .99, zD); f.rumo = Math.PI / 2; f.dEst = 'anda'; f.dX = 3.2; f.dT = 0; f.kd = 0; f.y = alturaChao(-3.5, zD);
@@ -1232,7 +1676,7 @@ function escolherPersonagem(p) {
     if (k === p) corpo.add(c.cena); else { if (c.cena.parent !== figs[k].grupo) { figs[k].grupo.add(c.cena); posicionarFig(figs[k]); } }
   }
   cao.visible = true; caoPertoDoDono();
-  $('nomeP').textContent = ELENCO[p].nome;
+  $('nomeP').textContent = rotuloNome(p);
 }
 const _segOk = (x0, z0, x1, z1) => { for (let i = 1; i <= 14; i++) { const x = x0 + (x1 - x0) * i / 14, z = z0 + (z1 - z0) * i / 14;
   if (alturaChao(x, z) > .01 || obst.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .45)) return false; } return true; };
@@ -1249,8 +1693,14 @@ function novaRota(f) {
     : [{ x: xa, z: zf - 2.3 }, { x: xa, z: zf - 3.6 }, { x: xa, z: zf - 5, esp: 2.2, acena: true }, { x: xa, z: zf - 3.6 }, { x: xa, z: zf - 2.3 }];   // sobe a arquibancada
 }
 function atualizarFigurante(fig, dt) {
+  if (fig.nome === 'tuninho' && chars.tuninho) {   // o Tuninho é o modelo mais pesado: como coadjuvante não entra no mapa de sombras (usa só a sombra redonda no chão)
+    const ct = chars.tuninho, quer = personagem === 'tuninho' || fin.ativo || colo.ativo;
+    if (ct.sh !== quer) { ct.sh = quer; ct.cena.traverse(o => { if (o.isMesh) o.castShadow = quer; }); } }
+  if (fig.nome === 'fabinho' && (fin.ativo || colo.ativo || personagem === 'fabinho')) fone.visible = false;
   if (fin.ativo) return dancaFinal(fig, dt);
+  if (colo.ativo && (fig.nome === 'fabinho' || (fig.nome === 'tuninho' && personagem !== 'tuninho'))) return;   // a cena do colo cuida dos dois
   const c = chars[fig.nome]; if (!c || fig.nome === personagem) return;
+  if (fig.nome === 'fabinho') return atualizarFabinho(fig, c, dt);
   if (fig.modo === 'casal' || fig.modo === 'lixo') return atualizarNPC(fig, c, dt);
   fig.t += dt; const g = fig.grupo.position, p = player.position, dP = Math.hypot(p.x - g.x, p.z - g.z);
   c.mixer.timeScale = 1;
@@ -1271,7 +1721,7 @@ function atualizarFigurante(fig, dt) {
     g.z = zD; fig.kd += ((fig.dEst === 'danca' && fig.vel < .15 ? 1 : 0) - fig.kd) * Math.min(1, dt * 4); const kd = fig.kd;
     const b = fig.dT * Math.PI * 2 * 1.1, lado = Math.sin(b / 2), ps = Math.sin(b), fr = (fig.dT * 1.1) % 16;   // fr = tempo da frase (0-16)
     const sm = (x, y, z) => { const k = Math.max(0, Math.min(1, (z - x) / (y - x))); return k * k * (3 - 2 * k); };
-    const alto = sm(8, 8.6, fr) * (1 - sm(10.4, 11, fr));          // braços para o alto (como no final do vídeo)
+    const alto = 0;   // sem braços para o alto          // braços para o alto (como no final do vídeo)
     const volta = sm(12, 16, fr) * Math.PI * 2;                     // uma volta completa
     const mov = Math.min(1, fig.vel / 1.15);
     a.idle && a.idle.setEffectiveWeight(1 - mov); a.walk && (a.walk.setEffectiveWeight(mov), a.walk.timeScale = .5 + fig.vel * .3);
@@ -1324,8 +1774,11 @@ function atualizarFigurante(fig, dt) {
   const a = c.acoes, mov = Math.min(1, fig.vel / (fig.vmax * .75)), ac = fig.acena > 0 ? Math.min(1, fig.acena * 3) : 0;
   a.idle && a.idle.setEffectiveWeight((1 - mov) * (1 - ac)); a.walk && (a.walk.setEffectiveWeight(mov * (1 - ac)), a.walk.timeScale = .6 + fig.vel * .28);
   a.wave && a.wave.setEffectiveWeight(ac); a.jump && a.jump.setEffectiveWeight(0); a.talk && a.talk.setEffectiveWeight(0);
-  if (fig.nome === 'vo' && cena.falar && a.talk) { a.talk.setEffectiveWeight(1); a.idle && a.idle.setEffectiveWeight(0); a.walk && a.walk.setEffectiveWeight(0); a.wave && a.wave.setEffectiveWeight(0); }
+  if (fig.nome === 'vo' && (cena.falar || fig.entrev) && a.talk) { a.talk.setEffectiveWeight(1); a.idle && a.idle.setEffectiveWeight(0); a.walk && a.walk.setEffectiveWeight(0); a.wave && a.wave.setEffectiveWeight(0); }
   c.mixer.update(dt);
+  if (fig.modo === 'corre' && mov > .02) {   // em movimento, olhos e boca ficam parados (sem piscar/tremer a cada troca de animação)
+    if (!c.mm) { c.mm = []; c.cena.traverse(o => { if (o.isMesh && o.morphTargetInfluences && o.morphTargetInfluences.length) c.mm.push(o); }); }
+    const kz = Math.max(0, 1 - mov * 3); for (const o of c.mm) for (let i = 0; i < o.morphTargetInfluences.length; i++) o.morphTargetInfluences[i] *= kz; }
   if (mov > .3 && fig.modo === 'corre') { fig.grupo.updateMatrixWorld(true); eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); girarMundo(c.ossos.spine, eixoX, .16 * mov); }   // inclina para frente correndo
 }
 // cãozinho: fica ao lado do Tuninho, corre atrás dele, sobe nos brinquedos e comemora cada tarefa
@@ -1503,9 +1956,12 @@ function cenaPoses(dt) {
     eixoX.set(1, 0, 0).applyQuaternion(fg.grupo.quaternion);
     const b = fg.rirT * Math.PI * 2 * 3.2, s = Math.sin(b), sa = Math.abs(s), kk = Math.min(1, fg.rirT * 5);
     const oo = ch.ossos, m = kk;
+    const seguraKid = k === 'fabinho' && fin.ativo && fin.colo && (fin.colo.fase === 'pula' || fin.colo.fase === 'colo');   // com o Tuninho no colo, ri só com a cabeça: braços e tronco ficam como estão
+    if (seguraKid) girarMundo(oo.head, eixoX, (-.25 - sa * .12) * m);
+    else {
     girarMundo(oo.spine, eixoX, (-.2 + s * .08) * m); girarMundo(oo.head, eixoX, (-.4 - sa * .15) * m);
     girarMundo(oo.upper_armR, eixoX, -.55 * m); girarMundo(oo.upper_armL, eixoX, -.55 * m);
-    girarMundo(oo.forearmR, eixoX, -1.25 * m); girarMundo(oo.forearmL, eixoX, -1.25 * m);
+    girarMundo(oo.forearmR, eixoX, -1.25 * m); girarMundo(oo.forearmL, eixoX, -1.25 * m); }
     fg.grupo.position.y = fg.y + sa * .05 * m; }
   // cãozinho: cabeça no chão cheirando, rabo abanando
   if (!cena.cab) { cena.cab = cao.getObjectByName('cabeca'); cena.rabo = cao.getObjectByName('rabo'); }
@@ -1513,7 +1969,6 @@ function cenaPoses(dt) {
   if (cena.cab && cena.kCab > .01) { cena.cab.rotateX(.75 * cena.kCab); cena.cab.rotateZ(Math.sin(cena.t * 22) * .08 * cena.kCab); }
   if (cena.rabo && (ph === 'cheirar')) cena.rabo.rotateY(Math.sin(cena.t * 24) * .6);
 }
-window.__cena = cena;
 
 /* ================= MÚSICA E FINAL DANÇANTE ================= */
 // Música 1 toca na tela inicial; no fim do jogo toca o refrão de "Gesto Simples" (0:45–1:03, em loop) com a família dançando.
@@ -1545,8 +2000,10 @@ function iniciarFinal() {
   estado = 'final'; fin.ativo = true; fin.t = 0; fin.gags = 0; fin.prox = 5; fin.emGag = false;
   mostrarFerramenta(null); npcReset(); cenaReset(); usando = false;
   fin.salvo = { camDist, camPitch };
+  fin.colo = { fase: 'espera', t: 0 }; if (chars.tuninho) { chars.tuninho.cena.position.set(0, 0, 0); chars.tuninho.cena.quaternion.identity(); }
   laughers.splice(0, laughers.length, ...ORDEM);          // no final riem todos, menos o vovô
-  const SL = { pinhaldo: [2.7, 5.5], dona: [1.2, 5.0], tuninho: [1.9, 3.9], adol: [.3, 3.9], vo: [-1.5, 5.0] };
+  const SL = { pinhaldo: [2.7, 5.5], dona: [1.2, 5.0], tuninho: [1.9, 3.9], adol: [.3, 3.9], vo: [-1.5, 5.0], fabinho: [-.9, 3.8] };
+  if (personagem === 'fabinho') { SL.vo = [-3.4, 5.3]; SL.fabinho = [-.6, 3.8]; }   // com o Fabinho de anfitrião, o vovô fica bem afastado dele
   for (const k in SL) fin.slot[k] = { x: SL[k][0], z: SL[k][1] };
   const c = chars[personagem], f = figs[personagem];       // quem você jogava também vira parte da família
   f.grupo.add(c.cena); c.cena.position.set(0, 0, 0); c.cena.rotation.y = 0; f.grupo.position.set(player.position.x, 0, player.position.z); f.rumo = rumo; f.rota = null;
@@ -1563,6 +2020,7 @@ function terminarFinal() {
   if (!fin.ativo) return;
   fin.ativo = false; fin.emGag = false; laughers.splice(0, laughers.length, 'pinhaldo', 'dona');
   cenaReset(); cena.cao = null; cena.falar = false; cena.riTuninho = false;
+  fin.colo = null; if (chars.tuninho) { chars.tuninho.cena.position.set(0, 0, 0); chars.tuninho.cena.quaternion.identity(); }
   player.visible = true; camDist = fin.salvo.camDist; camPitch = fin.salvo.camPitch;
   escolherPersonagem(personagem);                          // devolve o personagem ao jogador
   for (const k in figs) if (k !== personagem) { posicionarFig(figs[k]); figs[k].kd = 0; figs[k].perto = false; }
@@ -1573,6 +2031,13 @@ $('bPularFinal').addEventListener('click', terminarFinal);
 function atualizarFinal(dt) {
   if (!fin.ativo) return;
   fin.t += dt; camYawAlvo = Math.PI + Math.sin(fin.t * .3) * .28;
+  if (personagem === 'fabinho' && fin.colo) {   // com o Fabinho na festa, o Tuninho corre até ele e pula no colo para dançar
+    const cf = fin.colo; cf.t += dt;
+    if (cf.fase === 'espera') { if (fin.t > 2.5 && cena.fase === 'espera') { cf.fase = 'corre'; cf.t = 0; } }
+    else if (cf.fase === 'corre') { const p = ptoColoFinal(), K = figs.tuninho.grupo.position;
+      if (Math.hypot(p.x - K.x, p.z - K.z) < .3 || cf.t > 9) { cf.fase = 'pula'; cf.t = 0; balao('Uhuu!', figs.tuninho.grupo, 1.1, '#fff3b0', 1.8); som(660, .15); setTimeout(() => som(880, .2), 120); } }
+    else if (cf.fase === 'pula' && cf.t > .8) { cf.fase = 'colo'; cf.t = 0; }
+  }
   if (cena.fase === 'espera') {
     if (fin.emGag) { fin.emGag = false; fin.gags++; fin.prox = fin.t + 5; }
     if (fin.gags < 2 && fin.t > fin.prox) {   // hora da cena: o cãozinho cheira os pés do vovô, bengalada, risadas
@@ -1583,10 +2048,28 @@ function atualizarFinal(dt) {
   }
   if (fin.t > 55) terminarFinal();
 }
+// ===== Final com o Fabinho: o Tuninho pula no colo dele e os dois dançam juntos
+function ptoColoFinal() { const F = figs.fabinho; return { x: F.grupo.position.x + Math.sin(F.rumo) * 1.0, z: F.grupo.position.z + Math.cos(F.rumo) * 1.0 }; }
+function coloFinalKid(fig, c, dt) {
+  const F = figs.fabinho, cf = fin.colo, a = c.acoes, e = smoothS(cf.fase === 'pula' ? cf.t / .8 : 1);
+  for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);
+  fig.grupo.position.copy(F.grupo.position); fig.grupo.rotation.y = F.grupo.rotation.y; fig.rumo = F.rumo; fig.vel = 0;
+  c.cena.position.set(-.6 * e, e * 1.0 + (cf.fase === 'pula' ? Math.sin(Math.PI * e) * .45 : 0), .95 - e * .57); c.cena.quaternion.copy(COLO_Q0).slerp(COLO_Q, e);
+  c.mixer.timeScale = 1; for (const n in a) a[n].setEffectiveWeight(n === 'wave' ? 1 : 0);
+  c.mixer.update(dt);
+}
+function segurarKidFinal(c, fig, cf) {   // braços do Fabinho embaixo do Tuninho
+  const e = smoothS(cf.fase === 'pula' ? cf.t / .8 : 1), g = fig.grupo.position;
+  for (const l of ['L', 'R']) { const sx = l === 'L' ? 1 : -1;
+    _ch.set(sx * .22, .62, .9).lerp(_cp.set(sx * .30, .86, .34), e).applyQuaternion(fig.grupo.quaternion).add(g);
+    bracoAlvo(c, fig, l, _ch, _cl.set(sx * .6, -1, -.2).applyQuaternion(fig.grupo.quaternion), 1); }
+}
 // dança da família (mesma coreografia da adolescente: balanço, braços para o alto e uma volta a cada 16 tempos)
 function dancaFinal(fig, dt) {
   const c = chars[fig.nome]; if (!c) return; medirBracos(c, fig);
-  const g = fig.grupo.position, sl = fin.slot[fig.nome], a = c.acoes, vo = fig.nome === 'vo';
+  const cf = personagem === 'fabinho' ? fin.colo : null;
+  if (cf && fig.nome === 'tuninho' && (cf.fase === 'pula' || cf.fase === 'colo')) return coloFinalKid(fig, c, dt);
+  const g = fig.grupo.position, sl = (cf && fig.nome === 'tuninho' && cf.fase === 'corre') ? ptoColoFinal() : fin.slot[fig.nome], a = c.acoes, vo = fig.nome === 'vo';
   const gag = cena.fase !== 'espera', parar = vo ? gag : (cena.fase === 'riso' && fig.perto);
   c.mixer.timeScale = 1; for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);
   const dx = sl.x - g.x, dz = sl.z - g.z, dist = Math.hypot(dx, dz);
@@ -1604,11 +2087,13 @@ function dancaFinal(fig, dt) {
   a.idle && a.idle.setEffectiveWeight(1 - mov); a.walk && (a.walk.setEffectiveWeight(mov), a.walk.timeScale = .5 + fig.vel * .3);
   ['jump', 'wave', 'talk'].forEach(k => a[k] && a[k].setEffectiveWeight(0));
   if (vo && cena.falar && a.talk) { a.talk.setEffectiveWeight(1); a.idle && a.idle.setEffectiveWeight(0); a.walk && a.walk.setEffectiveWeight(0); }
+  if (cf && fig.nome === 'tuninho' && cf.fase === 'corre' && dist < .8) { const F = figs.fabinho.grupo.position; fig.rumo += wrapA(Math.atan2(F.x - g.x, F.z - g.z) - fig.rumo) * Math.min(1, dt * 10); }   // chegando: vira de frente para o Fabinho
   fig.y = 0; fig.grupo.rotation.y = fig.rumo + (volta + lado * .3) * kd; g.y = Math.abs(Math.sin(b / 2)) * .06 * kd;
   c.cena.position.x = lado * .1 * kd;
   c.mixer.update(dt); fig.grupo.updateMatrixWorld(true);
   eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(fig.grupo.quaternion);
   poseJamal(c, fig, fin.t, kd);
+  if (cf && fig.nome === 'fabinho' && (cf.fase === 'pula' || cf.fase === 'colo')) segurarKidFinal(c, fig, cf);
   fig.nota -= dt; if (fig.nota <= 0 && fig.kd > .6) { fig.nota = 1.1; particulas(new THREE.Vector3(g.x, g.y + 1.6 + (vo ? 0 : .3), g.z), [0xff6b9a, 0x7ad3ff, 0xffcf3f], 2, 1.1, 1.3); }
 }
 
@@ -1642,7 +2127,7 @@ function bracoIK(c, fig, l, dir, f, pol, kd) {
 // poses: [dir, f, pol]; cada passo = { R, L }
 const PB = { base: [[.25, -1, .1], .95, [.5, -.3, -.7]], quad: [[.7, -.6, .15], .62, [1, -.2, -.6]], cont: [[-.1, .8, .5], .72, [1, .1, -.1]], nuca: [[-.3, .8, -.45], .8, [1, .2, 0]],
   alto: [[-.05, 1, 0], 1, [.4, 0, -1]], palma: [[-.35, 1, .1], .98, [.4, 0, -1]], cruz: [[-.95, -.1, .5], .75, [0, -1, .2]], soco: [[.25, .15, 1], .78, [.3, -1, 0]], lado: [[1, .35, 0], 1, [0, -1, -.3]], peito: [[-.5, .1, .9], .65, [.3, -1, 0]] };
-const PASSOS = [['cont', 'quad'], ['quad', 'cont'], ['nuca', 'nuca'], ['nuca', 'nuca'], ['alto', 'alto'], ['palma', 'palma'], ['quad', 'quad'], ['quad', 'quad'],
+const PASSOS = [['cont', 'quad'], ['quad', 'cont'], ['nuca', 'nuca'], ['nuca', 'nuca'], ['quad', 'soco'], ['soco', 'quad'], ['quad', 'quad'], ['quad', 'quad'],
   ['cruz', 'cruz'], ['cruz', 'cruz'], ['soco', 'quad'], ['quad', 'soco'], ['soco', 'soco'], ['peito', 'peito'], ['lado', 'lado'], ['base', 'base']];
 const smoothS = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 function poseJamal(c, fig, tt, kd) {
@@ -1651,9 +2136,9 @@ function poseJamal(c, fig, tt, kd) {
   const par = i % 2 ? 1 : -1, s2 = Math.sin(Math.PI * u), o = c.ossos;
   fig.grupo.updateMatrixWorld(true); eixoX.set(1, 0, 0).applyQuaternion(fig.grupo.quaternion); eixoZ.set(0, 0, 1).applyQuaternion(fig.grupo.quaternion);
   const gm = (os, ax, an) => girarMundo(os, ax, an * kd);
-  gm(o.hips, eixoZ, par * .15); gm(o.hips, eixoY, -par * .2); gm(o.spine, eixoY, par * .3); gm(o.spine, eixoX, .05 + .06 * s2); gm(o.head, eixoZ, par * .14); gm(o.head, eixoY, -par * .15);
+  gm(o.hips, eixoZ, par * .2); gm(o.hips, eixoY, -par * .25); gm(o.spine, eixoY, par * .3); gm(o.spine, eixoZ, -par * .1); gm(o.spine, eixoX, .05 + .08 * s2); gm(o.head, eixoZ, par * .14); gm(o.head, eixoY, -par * .15); gm(o.head, eixoX, .08 * s2);
   const lift = par > 0 ? ['thighL', 'shinL'] : ['thighR', 'shinR'];   // levanta um joelho a cada passo, alternando
-  gm(o[lift[0]], eixoX, -.65 * s2); gm(o[lift[1]], eixoX, .95 * s2); gm(o.thighL, eixoX, -.1); gm(o.thighR, eixoX, -.1); gm(o.shinL, eixoX, .2); gm(o.shinR, eixoX, .2);
+  gm(o[lift[0]], eixoX, -.65 * s2); gm(o[lift[1]], eixoX, .95 * s2); gm(o.thighL, eixoX, -.1 - .14 * (1 - s2)); gm(o.thighR, eixoX, -.1 - .14 * (1 - s2)); gm(o.shinL, eixoX, .2 + .22 * (1 - s2)); gm(o.shinR, eixoX, .2 + .22 * (1 - s2));   // joelhos flexionam no ritmo
   fig.grupo.position.y += s2 * .07 * kd;
   for (const [l, k] of [['L', 1], ['R', 0]]) {   // braços: mistura da pose anterior com a atual
     const A = PB[PASSOS[ip][k]], B = PB[PASSOS[i][k]], lp = (a, b) => a.map((v, j) => v + (b[j] - v) * e);
@@ -1742,8 +2227,12 @@ function atualizarNPC(fig, c, dt) {
   if (seguidora) {   // anda ao lado da Pinhaldo, na esquerda dele, segurando a mão
     const L = figs.pinhaldo, gl = L.grupo.position, gp = geomCasal(), r = L.rumo, ix = gl.x + Math.cos(r) * gp.gap, iz = gl.z - Math.sin(r) * gp.gap;
     const dx = ix - g.x, dz = iz - g.z, d = Math.hypot(dx, dz);
-    if (d > .6) { const st = Math.min(d, 2.8 * dt); g.x += dx / d * st; g.z += dz / d * st; fig.vel = Math.max(L.vel, 1.8); const q = wrapA(Math.atan2(dx, dz) - fig.rumo); fig.rumo += q * Math.min(1, dt * 8); }
-    else { g.x += dx * Math.min(1, dt * 8); g.z += dz * Math.min(1, dt * 8); fig.vel = L.vel; fig.rumo += wrapA(L.rumo - fig.rumo) * Math.min(1, dt * 8); }
+    // segue suave, sem trocar de modo: a velocidade acompanha a do Pinhaldo e só acelera se ficar para trás; o rumo mistura "olhar o ponto" e "olhar como ele"
+    const veloc = Math.min(d / Math.max(dt, .001), L.vel + d * 2.5), st = Math.min(d, veloc * dt);
+    if (d > 1e-4) { g.x += dx / d * st; g.z += dz / d * st; }
+    fig.vel += (Math.min(st / Math.max(dt, .001), 2.4) - fig.vel) * Math.min(1, dt * 4);
+    const wv = THREE.MathUtils.smoothstep(d, .25, .9), alvoR = wv > .01 ? Math.atan2(dx, dz) : L.rumo, mixR = wrapA(L.rumo - alvoR) * (1 - wv);
+    fig.rumo += wrapA(alvoR + mixR - fig.rumo) * Math.min(1, dt * 5);
   } else {
     if (!fig.passo) { if (!fig.fila || !fig.fila.length) fig.fila = couple ? ((p => p ? [{ k: 'ir', x: p.x, z: p.z, v: 1 }, { k: 'parar', dur: 2 + Math.random() * 3 }] : [{ k: 'parar', dur: 2 }])(pontoLivreNPC(fig, 4, 9))) : roteiro(fig); fig.passo = fig.fila.shift(); fig.pt = 0; }
     const p = fig.passo; fig.pt += dt; let fim = false;
@@ -1794,11 +2283,232 @@ function atualizarNPC(fig, c, dt) {
     else { fig.carga.m.position.copy(_H).y -= .08; fig.carga.m.rotation.set(0, fig.rumo, 0); } }
 }
 
+/* ================= FABINHO FILMA COM O CELULAR ================= */
+// Quando o Fabinho não é quem você joga, ele passeia pela praça filmando: os lugares (parquinho, arquibancada, ecoponto...), os outros
+// personagens e, de vez em quando, o Vovô dando uma entrevista (o vovô fala e o Fabinho filma de perto).
+// O que ele filma muda conforme o personagem escolhido: quem está de figurante entra na lista; se você for o Vovô, a entrevista é com você.
+const fone = new THREE.Group(); fone.visible = false; scene.add(fone);
+{ // celular de titânio escuro: corpo arredondado com borda prateada, tela de câmera na frente (para ele) e bloco de 3 lentes atrás (para o que ele filma)
+  const W = .088, H = .176, D = .0105, R = .017, x0 = -W / 2, x1 = W / 2, y0 = -H / 2, y1 = H / 2;
+  const sh = new THREE.Shape(); sh.moveTo(x0 + R, y0); sh.lineTo(x1 - R, y0); sh.quadraticCurveTo(x1, y0, x1, y0 + R); sh.lineTo(x1, y1 - R); sh.quadraticCurveTo(x1, y1, x1 - R, y1);
+  sh.lineTo(x0 + R, y1); sh.quadraticCurveTo(x0, y1, x0, y1 - R); sh.lineTo(x0, y0 + R); sh.quadraticCurveTo(x0, y0, x0 + R, y0);
+  const gC = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 3, curveSegments: 8 }); gC.translate(0, 0, -D / 2);
+  const corpoF = new THREE.Mesh(gC, [new THREE.MeshPhongMaterial({ color: 0x2c2d32, shininess: 70, specular: 0x555555 }), new THREE.MeshPhongMaterial({ color: 0x9a9ba2, shininess: 90, specular: 0xaaaaaa })]);
+  const cv = document.createElement('canvas'); cv.width = 176; cv.height = 352; const cx = cv.getContext('2d');
+  const gr = cx.createLinearGradient(0, 0, 0, 352); gr.addColorStop(0, '#8fd0f5'); gr.addColorStop(.62, '#cfe9d6'); gr.addColorStop(1, '#79b565'); cx.fillStyle = gr; cx.fillRect(0, 0, 176, 352);
+  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, 0, 176, 36); cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(0, 300, 176, 52);
+  cx.fillStyle = '#fff'; cx.font = 'bold 20px sans-serif'; cx.fillText('00:12', 98, 25); cx.strokeStyle = '#fff'; cx.lineWidth = 5; cx.beginPath(); cx.arc(88, 326, 19, 0, 7); cx.stroke(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(88, 326, 13, 0, 7); cx.fill();
+  cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 2; cx.strokeRect(34, 90, 108, 160);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(W - .006, H - .006), new THREE.MeshBasicMaterial({ map: tx })); tela.position.z = -(D / 2 + .0021); tela.rotation.y = Math.PI;
+  const rec = new THREE.Mesh(new THREE.CircleGeometry(.0058, 12), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); rec.position.set(.026, H / 2 - .0105, -(D / 2 + .0024)); rec.rotation.y = Math.PI;
+  const plac = new THREE.Mesh(new THREE.BoxGeometry(.044, .044, .0035), new THREE.MeshPhongMaterial({ color: 0x3b3c42, shininess: 80 })); plac.position.set(-.0165, .06, D / 2 + .0035);
+  const vidro = new THREE.MeshPhongMaterial({ color: 0x0b0b14, shininess: 120, specular: 0x8899ff }), aro = new THREE.MeshPhongMaterial({ color: 0x8d8e95, shininess: 80 });
+  for (const [lx, ly] of [[-.0105, .0105], [-.0105, -.0105], [.0105, 0]]) {
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(.0098, .0098, .0032, 16).rotateX(Math.PI / 2), aro), b = new THREE.Mesh(new THREE.CylinderGeometry(.0072, .0072, .0042, 16).rotateX(Math.PI / 2), vidro);
+    a.position.set(-.0165 + lx, .06 + ly, D / 2 + .0055); b.position.set(-.0165 + lx, .06 + ly, D / 2 + .0058); fone.add(a, b); }
+  const flash = new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .002, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff2c0 })); flash.position.set(.0075, .0745, D / 2 + .0055);
+  fone.add(corpoF, tela, rec, plac, flash); fone.userData.rec = rec; fone.userData.flash = flash; }
+const FALAS_VO = ['Antigamente a praça era só mato!', 'Praça limpa é praça feliz!', 'No meu tempo é tudo reciclado', 'Cuidem da natureza!', 'Separar o lixo é amor!'];
+const FALAS_FAB_VO = ['Conta aí, vovô!', 'Como era a praça?', 'Tá gravando!', 'Manda ver, vovô!', 'Que história boa!'];
+const _fa = new THREE.Vector3(), _fb2 = new THREE.Vector3(), _fp = new THREE.Vector3();
+function fbAlvoPos(f) { const q = f.fb.quem; if (q === 'jogador') return player.position; if (q === 'passaro') return f.fb.ave && f.fb.ave.pos ? f.fb.ave.pos : f.grupo.position; if (q === 'passeio') return f.fb.pt || f.grupo.position; if (figs[q]) return figs[q].grupo.position; return f.fb.pt; }
+function fbSoltar(f) { const fb = f.fb; if (!fb) return; if (figs.vo.entrev) { figs.vo.entrev = false; figs.vo.espera = 1.5; } fb.est = 'espera'; fb.ult = fb.quem; fb.stand = null; f.espera = .4; }
+function fbPonto(f, tx, tz, d) {   // onde ficar em pé para filmar: do lado de onde ele vem, sem obstáculo no caminho
+  const g = f.grupo.position, a0 = Math.atan2(g.x - tx, g.z - tz);
+  for (let i = 0; i < 18; i++) { const a = a0 + (i === 0 ? 0 : (Math.random() - .5) * 2.6), x = tx + Math.sin(a) * d, z = tz + Math.cos(a) * d;
+    if (Math.hypot(x, z) < LIMITE - 1 && alturaChao(x, z) < .01 && !obst.some(o => Math.hypot(o.x - x, o.z - z) < o.r + .5) && _segOk(g.x, g.z, x, z)) return { x, z }; }
+  return null;
+}
+function fbEscolher(f) {
+  const fb = f.fb, cand = [];
+  if (personagem === 'vo' && (!f.tvo || performance.now() - f.tvo > 25000)) cand.push(['jogador', 3]);   // vovô jogador: entrevista de vez em quando, no meio das outras atividades
+  {   // tudo sorteado: o vovô só de vez em quando (pausa de 30 s entre entrevistas), pássaros, os outros, lugares e uns passeios sem filmar
+    if (personagem !== 'vo' && figs.vo.grupo.visible && cena.fase === 'espera' && (!f.tvo || performance.now() - f.tvo > 30000)) cand.push(['vo', 2.2]);
+    for (const k of ['tuninho', 'adol', 'pinhaldo', 'dona']) if (k !== personagem && figs[k] && figs[k].grupo.visible && chars[k]) cand.push([k, k === 'tuninho' || k === 'adol' ? 1.5 : 1]);
+    if (personagem !== 'vo') cand.push(['jogador', .7]);
+    if (typeof passaros !== 'undefined' && passaros.some(b => b.pos)) cand.push(['passaro', 2]);
+    cand.push(['passeio', .9]);
+    ZONAS.forEach((z, i) => { if (z && z.x !== undefined) cand.push(['zona' + i, 1.1]); });
+  }
+  const ok = cand.filter(c => c[0] !== fb.ult); let tot = ok.reduce((s, c) => s + c[1], 0), r = Math.random() * tot, quem = ok[0][0];
+  for (const c of ok) { r -= c[1]; if (r <= 0) { quem = c[0]; break; } }
+  fb.quem = quem; fb.pt = null; fb.ave = null; fb.sem = false; fb.foto = false; fb.nk = 0; fb.el = fb.el || 0;
+  if (quem.startsWith('zona')) { const z = ZONAS[+quem.slice(4)]; fb.pt = { x: z.x, z: z.z }; fb.quem = 'zona'; fb.zi = +quem.slice(4); fb.foto = Math.random() < .5; }
+  else if (quem === 'passaro') { const ps = passaros.filter(b => b.pos); fb.ave = ps[Math.floor(Math.random() * ps.length)]; fb.foto = true; }
+  else if (quem === 'passeio') { fb.pt = pontoLivreNPC(f, 3, 9); fb.sem = true; }
+  else if (quem !== 'vo' && quem !== 'jogador' && Math.random() < .35) fb.foto = true;
+  if (quem === 'vo' || (quem === 'jogador' && personagem === 'vo')) f.tvo = performance.now();
+  const T = fbAlvoPos(f), d = fb.quem === 'zona' ? 4.8 : fb.quem === 'passaro' ? 5.5 : fb.quem === 'jogador' ? 2.8 : 2.3;
+  fb.stand = fb.quem === 'passeio' ? fb.pt : fbPonto(f, T.x, T.z, d); fb.tx = T.x; fb.tz = T.z; fb.d = d;
+  if (!fb.stand) { fb.ult = quem; f.espera = .3; return; }
+  fb.est = 'anda'; fb.t = 0; fb.nf = 0;
+}
+function atualizarFabinho(f, c, dt) {
+  const g = f.grupo.position, p = player.position, a = c.acoes, o = c.ossos;
+  const fb = f.fb || (f.fb = { est: 'espera', t: 0, dur: 0, quem: null, pt: null, stand: null, kF: 0, ult: '', nf: 0, tx: 0, tz: 0, d: 2.3 });
+  fb.t += dt; c.mixer.timeScale = 1; c.cena.position.set(0, 0, 0);
+  for (const k in c.rest) o[k].quaternion.copy(c.rest[k]);
+  let vAlvo = 0, olhar = null;
+  if (fb.est === 'espera') { fb.kF = Math.max(0, fb.kF - dt * 4); if (f.espera > 0) f.espera -= dt; else fbEscolher(f); }
+  else {
+    const T = fbAlvoPos(f), vo = figs.vo;
+    if (fb.quem === 'vo' && (cena.fase !== 'espera' || !vo.grupo.visible)) { fbSoltar(f); }
+    else if (fb.est === 'anda') {
+      fb.kF = Math.max(0, fb.kF - dt * 4);
+      if (fb.quem === 'vo') { vo.espera = 2; vo.rota = null; vo.pausaAceno = 30; }
+      if (fb.quem !== 'zona' && fb.quem !== 'passeio' && fb.quem !== 'passaro' && Math.hypot(T.x - fb.tx, T.z - fb.tz) > 1.6) { fb.stand = fbPonto(f, T.x, T.z, fb.d); fb.tx = T.x; fb.tz = T.z; if (!fb.stand) { fbSoltar(f); return atualizarFabinho(f, c, dt); } }
+      const dx = fb.stand.x - g.x, dz = fb.stand.z - g.z, d = Math.hypot(dx, dz);
+      if (d > .3 && fb.t < 14) { if (fb.kF < .05) vAlvo = 1.3; olhar = Math.atan2(dx, dz); }
+      else { fb.est = 'filma'; fb.t = 0; fb.nf = 0; fb.nk = 0;
+        fb.dur = fb.quem === 'vo' || (fb.quem === 'jogador' && personagem === 'vo') ? 9 + Math.random() * 3 : fb.sem ? 1.2 + Math.random() * 1.8 : fb.quem === 'passaro' ? 6.2 : fb.foto ? 3.4 : 4 + Math.random() * 3; }
+    } else {   // filma
+      fb.kF = fb.sem ? Math.max(0, fb.kF - dt * 4) : Math.min(1, fb.kF + dt * 2.5);
+      fb.elT = fb.quem === 'passaro' ? THREE.MathUtils.clamp(Math.atan2((T.y || 0) - 1.5, Math.hypot(T.x - g.x, T.z - g.z)), 0, .9) : 0;
+      if (fb.foto && !fb.sem) { const tot = fb.quem === 'passaro' ? 3 : 1;   // tirar foto: clique + flash
+        if (fb.t > .9 + fb.nk * 1.5 && fb.nk < tot) { fb.nk++; fb.fl = .14; som(2100, .03, 'square', .02); setTimeout(() => som(1400, .05, 'square', .02), 60); } }
+      const ang = Math.atan2(T.x - g.x, T.z - g.z) + (fb.quem === 'zona' ? Math.sin(fb.t * .5) * .3 : 0); olhar = ang;
+      if (fb.quem === 'vo') {
+        vo.espera = 2; vo.rota = null; vo.acena = 0; vo.pausaAceno = 30; vo.entrev = true; virarPara(vo, g.x, g.z, dt, 6);
+        const n = Math.floor((fb.t - .4) / 3.2);
+        if (fb.t > .4 && n >= fb.nf) { if (fb.nf === 0) balao('E aí, vovô, conta!', f.grupo, 1.95, '#ffffff', 2.4); else balao(FALAS_VO[(fb.nf * 2 + (fb.nf >> 1)) % FALAS_VO.length], vo.grupo, 1.45, '#fff3b0', 3); fb.nf = n + 1; }
+        if (fb.t > fb.dur - 1.2 && fb.nf < 99) { fb.nf = 99; balao('Que demais!', f.grupo, 1.95, '#ffffff', 1.6); }
+        if (fb.t > fb.dur) fbSoltar(f);   // acabou a entrevista: o Fabinho vai fazer outra coisa
+      } else if (personagem === 'vo' && fb.quem === 'jogador') {
+        const n = Math.floor((fb.t - .8) / 5.5); if (fb.t > .8 && n >= fb.nf) { balao(FALAS_FAB_VO[n % FALAS_FAB_VO.length], f.grupo, 1.95, '#ffffff', 2.4); fb.nf = n + 1; }
+        if (fb.t > fb.dur) fbSoltar(f); else if (Math.hypot(T.x - g.x, T.z - g.z) > fb.d + 1.3) { fb.est = 'anda'; fb.t = 0; fb.stand = fbPonto(f, T.x, T.z, fb.d); fb.tx = T.x; fb.tz = T.z; if (!fb.stand) { fbSoltar(f); fb.est = 'espera'; } }
+      } else if (fb.t > fb.dur) fbSoltar(f);
+    }
+  }
+  if (olhar !== null) { const dd = wrapA(olhar - f.rumo); if (vAlvo || Math.abs(dd) > .05) f.rumo += dd * Math.min(1, dt * (vAlvo ? 7 : 4)); }   // zona morta: não fica tremendo de lado
+  f.vel += (vAlvo - f.vel) * Math.min(1, dt * 5); if (!vAlvo && f.vel < .05) f.vel = 0;   // parado de verdade (sem mistura de andar nos pés)
+  g.x += Math.sin(f.rumo) * f.vel * dt; g.z += Math.cos(f.rumo) * f.vel * dt;
+  const alto = alturaChao(g.x, g.z) > .05 || f.y > .05;
+  if (!alto) for (const ob of obst) { const ox = g.x - ob.x, oz = g.z - ob.z, od = Math.hypot(ox, oz), m = ob.r + .3; if (od < m && od > 1e-4) { g.x = ob.x + ox / od * m; g.z = ob.z + oz / od * m; } }
+  const dP = Math.hypot(p.x - g.x, p.z - g.z); if (dP < .7 && dP > 1e-4) { g.x = p.x + (g.x - p.x) / dP * .7; g.z = p.z + (g.z - p.z) / dP * .7; }
+  limitar(g); f.y += (alturaChao(g.x, g.z) - f.y) * Math.min(1, dt * 12); g.y = f.y; f.grupo.rotation.y = f.rumo;
+  const mov = Math.min(1, f.vel / 1.0);
+  a.idle && a.idle.setEffectiveWeight(1 - mov); a.walk && (a.walk.setEffectiveWeight(mov), a.walk.timeScale = .6 + f.vel * .3);
+  ['jump', 'wave', 'run', 'talk'].forEach(k => a[k] && a[k].setEffectiveWeight(0));
+  c.mixer.update(dt); f.grupo.updateMatrixWorld(true);
+  const kr = Math.max(0, Math.min(1, (fb.kF - .45) / .55)), k = kr * kr * (3 - 2 * kr);   // o braço só usa a pose do celular quando ela está quase pronta (sem cruzar na transição)
+  if (k > .01) {   // segura o celular na frente do rosto com as duas mãos
+    // celular na frente do rosto, um pouco para o lado direito dele; as mãos seguram as laterais (braço resolvido por IK, cotovelos para baixo e para fora)
+    medirBracos(c, f); eixoX.set(1, 0, 0).applyQuaternion(f.grupo.quaternion);
+    const sn = Math.sin(f.rumo), cs = Math.cos(f.rumo), py = f.y + 1.5 + (fb.el || 0) * .1;
+    _fa.set(g.x + sn * .35 - cs * .04, py, g.z + cs * .35 + sn * .04);
+    fb.el = (fb.el || 0) + ((fb.est === 'filma' ? (fb.elT || 0) : 0) - (fb.el || 0)) * Math.min(1, dt * 4);
+    girarMundo(o.head, eixoX, (.1 - fb.el * .8) * k); f.grupo.updateMatrixWorld(true);
+    for (const l of ['L', 'R']) { const sx = l === 'L' ? 1 : -1;
+      _fb2.set(_fa.x + cs * .054 * sx, py - .035, _fa.z - sn * .054 * sx);
+      bracoAlvo(c, f, l, _fb2, _fp.set(sx * .6, -1, -.2).applyQuaternion(f.grupo.quaternion), k); }
+    fone.position.copy(_fa); fone.position.y = py + .005; fone.rotation.set(-.12 - (fb.el || 0), f.rumo, 0, 'YXZ'); fone.visible = true;
+    fb.fl = Math.max(0, (fb.fl || 0) - dt); fone.userData.flash.scale.setScalar(fb.fl > 0 ? 8 : 1);
+    fone.userData.rec.visible = Math.sin(performance.now() / 350) > -.3;
+  } else fone.visible = false;
+}
+
+/* ================= CENA: FABINHO PEGA O TUNINHO NO COLO ================= */
+// Uma vez por partida, no começo: quando quem joga passa perto do Fabinho (e ele não é o escolhido), os dois vão um ao encontro do outro,
+// ele agacha, levanta o Tuninho no colo, dá uma voltinha e põe de volta no chão. Vale para o Tuninho jogador ou para o Tuninho figurante.
+const colo = { feita: false, ativo: false, fase: '', t: 0, espera: 0 };
+const COLO_Q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));   // deitado de costas, cabeça para a esquerda dele
+const COLO_Q0 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);   // em pé, de frente para o Fabinho
+const _cq = new THREE.Quaternion(), _cl = new THREE.Vector3(), _ch = new THREE.Vector3(), _cp = new THREE.Vector3();
+const coloKid = () => personagem === 'tuninho' ? { jogador: true, g: player, c: chars.tuninho, f: null } : { jogador: false, g: figs.tuninho.grupo, c: chars.tuninho, f: figs.tuninho };
+const suaveC = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+function colocarKid(kk) {   // kk 0 = em pé na frente dele, 1 = deitado nos braços
+  const F = figs.fabinho, K = coloKid(), e = suaveC(kk);
+  _cl.set(-.6 * e, e * 1.0, .95 - e * .57); _cq.copy(COLO_Q0).slerp(COLO_Q, e);
+  if (K.jogador) { player.position.copy(F.grupo.position); player.rotation.y = F.rumo; rumo = F.rumo; corpo.position.copy(_cl); corpo.quaternion.copy(_cq); sombra.visible = false; }
+  else { K.g.position.copy(F.grupo.position); K.g.rotation.y = F.rumo; K.f.rumo = F.rumo; K.c.cena.position.copy(_cl); K.c.cena.quaternion.copy(_cq); }
+}
+function coloLimpa() {
+  const K = coloKid();
+  if (K.jogador) { corpo.position.set(0, altura, 0); corpo.quaternion.identity(); sombra.visible = true; }
+  else { K.c.cena.position.set(0, 0, 0); K.c.cena.quaternion.identity(); }
+}
+function coloFase(n) { colo.fase = n; colo.t = 0; }
+function coloAbortar() { coloLimpa(); colo.ativo = false; colo.espera = 12; const F = figs.fabinho; F.rota = null; F.espera = 1; F.vel = 0; const K = coloKid(); if (K.f) { K.f.rota = null; K.f.espera = 1; K.f.vel = 0; } }
+function coloSoltar() {   // põe o Tuninho no chão, à frente do Fabinho
+  const F = figs.fabinho, K = coloKid(); coloLimpa();
+  const x = F.grupo.position.x + Math.sin(F.rumo) * .95, z = F.grupo.position.z + Math.cos(F.rumo) * .95, r = F.rumo + Math.PI;
+  if (K.jogador) { player.position.set(x, 0, z); rumo = r; player.rotation.y = r; vel.set(0, 0, 0); }
+  else { K.g.position.set(x, 0, z); K.g.rotation.y = K.f.rumo = r; K.f.vel = 0; K.f.rota = null; K.f.espera = 1.2; }
+}
+function coloFab(f, c, dt) {
+  const K = coloKid(), g = f.grupo.position, a = c.acoes, o = c.ossos, kp = K.g.position;
+  medirBracos(c, f);
+  c.mixer.timeScale = 1; for (const k in c.rest) o[k].quaternion.copy(c.rest[k]); c.cena.position.set(0, 0, 0);
+  colo.t += dt; const t = colo.t; let andar = 0, ag = 0, kk = 0, kd = 1;
+  if (colo.fase === 'chegar') {
+    const dx = kp.x - g.x, dz = kp.z - g.z, d = Math.hypot(dx, dz);
+    f.rumo += wrapA(Math.atan2(dx, dz) - f.rumo) * Math.min(1, dt * 8);
+    if (d > .95) { andar = 1; f.vel += (2.8 - f.vel) * Math.min(1, dt * 6); g.x += Math.sin(f.rumo) * f.vel * dt; g.z += Math.cos(f.rumo) * f.vel * dt;
+      for (const ob of obst) { const ox = g.x - ob.x, oz = g.z - ob.z, od = Math.hypot(ox, oz), m = ob.r + .3; if (od < m && od > 1e-4) { g.x = ob.x + ox / od * m; g.z = ob.z + oz / od * m; } }
+      limitar(g); }
+    else { f.vel = 0; coloFase('pegar'); }
+    if (t > 8) { coloAbortar(); return; }
+  } else if (colo.fase === 'pegar') { ag = suaveC(t / .6); kd = suaveC(t / .3); if (t > .7) coloFase('levantar'); }
+  else if (colo.fase === 'levantar') { kk = Math.min(1, t / .9); ag = 1 - suaveC(kk); if (t > .9) { coloFase('girar'); balao('Uhuu!', K.g, 1.6, '#fff3b0', 1.8); som(660, .15); setTimeout(() => som(880, .2), 120); } }
+  else if (colo.fase === 'girar') { kk = 1; f.rumo += Math.PI * 2 / 2.4 * dt; if (t > 2.4) coloFase('baixar'); }
+  else if (colo.fase === 'baixar') { kk = Math.max(0, 1 - t / .9); ag = suaveC(1 - kk); if (t > .9) { coloSoltar(); coloFase('soltar'); } }
+  else if (colo.fase === 'soltar') { ag = 1 - suaveC(t / .4); if (t > .4) { colo.ativo = false; colo.feita = true; f.rota = null; f.espera = 2; f.vel = 0; K.f && (K.f.espera = 1.2); return; } }
+  g.y = 0; f.grupo.rotation.y = f.rumo;
+  a.idle && a.idle.setEffectiveWeight(1 - andar); a.walk && (a.walk.setEffectiveWeight(andar), a.walk.timeScale = 1.2);
+  ['jump', 'wave', 'run', 'talk'].forEach(k => a[k] && a[k].setEffectiveWeight(0));
+  c.mixer.update(dt); f.grupo.updateMatrixWorld(true);
+  eixoX.set(1, 0, 0).applyQuaternion(f.grupo.quaternion);
+  if (ag > .01) { girarMundo(o.spine, eixoX, .45 * ag); girarMundo(o.head, eixoX, -.25 * ag);
+    for (const q of ['thighL', 'thighR']) girarMundo(o[q], eixoX, -.75 * ag); for (const q of ['shinL', 'shinR']) girarMundo(o[q], eixoX, 1.3 * ag);
+    c.cena.position.y = -.17 * ag; f.grupo.updateMatrixWorld(true); }
+  if (colo.fase !== 'chegar') {
+    if (kk > 0 || colo.fase === 'levantar' || colo.fase === 'baixar') colocarKid(kk);
+    const e = suaveC(kk);
+    for (const l of ['L', 'R']) { const sx = l === 'L' ? 1 : -1;
+      _ch.set(sx * .22, .62, .9).lerp(_cp.set(sx * .30, .86, .34), e).applyQuaternion(f.grupo.quaternion).add(g);
+      bracoAlvo(c, f, l, _ch, _cl.set(sx * .6, -1, -.2).applyQuaternion(f.grupo.quaternion), kd); }
+  }
+}
+function coloKidAnim(c, dt, andar) {
+  const a = c.acoes, festa = (colo.fase === 'girar' || colo.fase === 'levantar') && a.wave ? 1 : 0;
+  for (const k in c.rest) c.ossos[k].quaternion.copy(c.rest[k]);
+  for (const n in a) a[n].setEffectiveWeight(n === 'wave' ? festa : n === 'idle' ? (1 - andar) * (1 - festa) : n === 'walk' ? andar : 0);
+  if (a.walk) a.walk.timeScale = 1.1;
+  c.mixer.update(dt);
+}
+function coloKidMove(dt) {   // o Tuninho olha para o Fabinho e vai ao encontro dele
+  const F = figs.fabinho, K = coloKid(), kp = K.g.position, g = F.grupo.position, d = Math.hypot(g.x - kp.x, g.z - kp.z); let andar = 0;
+  if (colo.fase === 'chegar' || colo.fase === 'pegar') {
+    const r = K.jogador ? rumo : K.f.rumo, nr = r + wrapA(Math.atan2(g.x - kp.x, g.z - kp.z) - r) * Math.min(1, dt * 8);
+    if (colo.fase === 'chegar' && d > 1.25) { andar = 1; kp.x += Math.sin(nr) * 2.2 * dt; kp.z += Math.cos(nr) * 2.2 * dt; limitar(kp); }
+    if (K.jogador) { rumo = nr; player.rotation.y = nr; vel.set(0, 0, 0); } else { K.f.rumo = nr; K.g.rotation.y = nr; K.f.vel = 0; }
+  }
+  return andar;
+}
+function coloLogica(dt) {
+  const F = figs.fabinho; if (!F || !chars.fabinho || !chars.tuninho) return;
+  if (!colo.ativo) {
+    colo.espera = Math.max(0, colo.espera - dt);
+    if (colo.feita || colo.espera > 0 || estado !== 'jogando' || fin.ativo || personagem === 'fabinho' || personagem === 'tuninho' || !F.grupo.visible || tempoJogo < 2 || cena.fase !== 'espera') return;
+    const p = player.position, g = F.grupo.position, K = coloKid();
+    if (Math.hypot(p.x - g.x, p.z - g.z) < 6 && rapidez0() > .5 && !carregando && altura < .1 && noChao && !(F.acena > 0) && F.y < .05 && K.g.position.y < .05 && alturaChao(K.g.position.x, K.g.position.z) < .05) {
+      fbSoltar(F); colo.ativo = true; coloFase('chegar'); usando = usandoBotao = false; F.rota = null; F.acena = 0; F.vel = 0;
+      if (K.jogador) mostrarFerramenta(null); else { K.f.rota = null; K.f.vel = 0; }
+      balao('Vem cá, Tuninho!', F.grupo, 1.9, '#ffffff', 2); som(520, .12);
+    }
+    return;
+  }
+  if (estado !== 'jogando') return;
+  coloFab(F, chars.fabinho, dt);
+  if (colo.ativo) coloKidAnim(chars.tuninho, dt, coloKidMove(dt));
+}
+
 /* ================= FERRAMENTA NAS MÃOS ================= */
 // A cada quadro mede onde estão as mãos (ponta dos antebraços) e encaixa a ferramenta nelas.
 const maoD = new THREE.Vector3(), maoE = new THREE.Vector3(), _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _P = new THREE.Vector3();
-function ondeMao(osso, out) { return osso ? out.set(0, .13, 0).applyMatrix4(osso.matrixWorld) : out.copy(player.position).setY(.7); }
+function ondeMao(osso, out) { return osso ? out.set(0, osso.userData.mao || .13, 0).applyMatrix4(osso.matrixWorld) : out.copy(player.position).setY(.7); }
 function base(y, frente, pos) {   // monta a orientação a partir do eixo do cabo (y) e da frente
   _by.copy(y).normalize(); _bz.copy(frente).addScaledVector(_by, -frente.dot(_by)).normalize(); _bx.crossVectors(_by, _bz);
   _m4.makeBasis(_bx, _by, _bz); ferr.quaternion.setFromRotationMatrix(_m4); ferr.position.copy(pos);
@@ -1827,7 +2537,7 @@ function posicionarFerramenta(tipo, kF, vaiVem) {
 }
 
 /* ================= CÂMERA EM TERCEIRA PESSOA ================= */
-const camPos = new THREE.Vector3(0, 8, 20), foco = new THREE.Vector3();
+const camPos = new THREE.Vector3(0, 8, 20), foco = new THREE.Vector3(), _apCam = new THREE.Vector3(), _focoCam = new THREE.Vector3();
 function atualizarCamera(dt, intro) {
   camYaw += (camYawAlvo - camYaw) * Math.min(1, dt * 6);
   const p = player.position;
@@ -1837,9 +2547,9 @@ function atualizarCamera(dt, intro) {
     foco.lerp(new THREE.Vector3(p.x, .68, p.z), k); camera.lookAt(foco);
     sol.position.set(p.x + 6, 14, p.z + 7); sol.target.position.set(p.x, 0, p.z); return;
   }
-  const alvoPos = intro ? new THREE.Vector3(Math.sin(t * .12) * 15, 7, Math.cos(t * .12) * 15) : new THREE.Vector3(p.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist * 1.118, .9 + altura * .8 + Math.sin(camPitch) * camDist * 1.118, p.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist * 1.118);
+  const alvoPos = intro ? _apCam.set(Math.sin(t * .12) * 15, 7, Math.cos(t * .12) * 15) : _apCam.set(p.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist * 1.118, .9 + altura * .8 + Math.sin(camPitch) * camDist * 1.118, p.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist * 1.118);
   camPos.lerp(alvoPos, 1 - Math.exp(-(intro ? 3 : 9) * dt)); camera.position.copy(camPos);
-  foco.lerp(intro ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(p.x, .9 + altura * .9, p.z), 1 - Math.exp(-14 * dt)); camera.lookAt(foco);
+  foco.lerp(intro ? _focoCam.set(0, 1, 0) : _focoCam.set(p.x, .9 + altura * .9, p.z), 1 - Math.exp(-14 * dt)); camera.lookAt(foco);
   sol.position.set(p.x + 6, 14, p.z + 7); sol.target.position.set(p.x, 0, p.z);
 }
 
@@ -1847,16 +2557,26 @@ function atualizarCamera(dt, intro) {
 new ResizeObserver(() => { const w = frame.clientWidth, h = frame.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }).observe(frame);
 const relogio = new THREE.Clock();
 renderer.setAnimationLoop(() => { try { quadro(); } catch (e) { console.error(e); } });
+// Resolução adaptativa: se o aparelho não dá conta (quadros lentos), baixa a resolução aos poucos; se sobra folga, sobe de novo.
+let travadas = 0, nQuadro = 0, resMax = Math.min(devicePixelRatio, 2), res = resMax, tMedio = 1 / 60, tResAjuste = 0, dtSuave = 1 / 60;
 function quadro() {
-  const dt = Math.min(.05, relogio.getDelta());
+  const bruto = Math.min(.1, relogio.getDelta());
+  tMedio += (bruto - tMedio) * .05; tResAjuste += bruto; if (bruto > .034) travadas++;
+  renderer.shadowMap.autoUpdate = true;   // sombra atualizada em quadros alternados (metade do custo)
+  if (false) { tResAjuste = 0;
+    const nova = (tMedio > 1 / 42 || travadas >= 2) ? Math.max(.6, res - .25) : (tMedio < 1 / 58 && travadas === 0) ? Math.min(resMax, res + .25) : res; travadas = 0;
+    if (nova !== res) { res = nova; renderer.setPixelRatio(res); renderer.setSize(frame.clientWidth, frame.clientHeight, false); } }
+  dtSuave += (Math.min(.05, bruto) - dtSuave) * .4;   // tempo do quadro suavizado: um tranco isolado não vira salto nos personagens
+  const dt = Math.min(.05, bruto);
   if (carregado) {
     if (estado === 'jogando') { tempoJogo += dt; $('hTempo').textContent = fmt(tempoJogo); atualizarTarefas(dt); }
     else pintar(estado === 'fim' || estado === 'final' ? 1 : 0);
-    if (!fin.ativo) atualizarPersonagem(dt, estado === 'jogando');
+    if (!fin.ativo && !(colo.ativo && personagem === 'tuninho')) atualizarPersonagem(dt, estado === 'jogando');
     atualizarFinal(dt); atualizarNPCs(dt);
     atualizarAmbiente(dt);
     cenaLogica(dt);
     for (const k in figs) atualizarFigurante(figs[k], dt);
+    coloLogica(dt);
     atualizarCao(dt);
     cenaPoses(dt);
     atualizarSeta();
@@ -1867,29 +2587,34 @@ function quadro() {
     if (f.vida <= 0) { scene.remove(f.m); flocos.splice(i, 1); } }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
   atualizarCamera(dt, estado === 'carregando');
+  // Trava contra "quadro fantasma": se um personagem aparecer por 1-3 quadros na pose de repouso (braços abertos em T), repete a pose do quadro anterior
+  for (const k in chars) { const c = chars[k], ua = c.ossos.upper_armL, ub = c.ossos.upper_armR; if (!ua || !ub || !c.rest.upper_armL) continue;
+    const rep = ua.quaternion.angleTo(c.rest.upper_armL) < 2e-3 && ub.quaternion.angleTo(c.rest.upper_armR) < 2e-3;
+    if (rep && c.snap && (c.nRep = (c.nRep || 0) + 1) <= 3) { for (const b in c.snap) c.ossos[b].quaternion.copy(c.snap[b]); c.cena.updateMatrixWorld(true); }
+    else { if (!rep) c.nRep = 0; c.snap = c.snap || {}; if (!rep) for (const b in c.ossos) c.snap[b] = (c.snap[b] || c.ossos[b].quaternion.clone()).copy(c.ossos[b].quaternion); } }
   renderer.render(scene, camera);
 }
 
-const carregaGLB = arq => fetch(arq, { cache: 'no-store' }).then(r => r.json()).then(j => { const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new GLTFLoader().parseAsync(u.buffer, ''); });
+const carregaGLB = arq => fetch(arq).then(r => r.json()).then(j => { const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new GLTFLoader().parseAsync(u.buffer, ''); });
 const textura = arq => new THREE.TextureLoader().loadAsync(arq);
 Promise.all([
   carregaGLB('tuninho2-v1.json'), textura('tuninho2-v1.jpg'),
-  carregaGLB('adolescente-v2.json'), textura('adolescente-v2.jpg'),
-  carregaGLB('pinhaldo-v2.json'), textura('pinhaldo-v2.jpg'),
-  carregaGLB('dona-v2.json'), textura('dona-v1.jpg'),
-  carregaGLB('vo-v2.json'), textura('vo-v1.jpg'),
+  carregaGLB('adolescente-v5.json'), textura('adolescente-v3.jpg'),
+  carregaGLB('pinhaldo-v5.json'), textura('pinhaldo-v3.jpg'),
+  carregaGLB('dona-v5.json'), textura('dona-v3.jpg'),
+  carregaGLB('vo-v5.json'), textura('vo-v3.jpg'),
   new FontLoader().loadAsync('lib/helvetiker_bold.typeface.json'),
-  carregaGLB('amigo-v1.json')
-]).then(([gt, tt, ga, ta, gp, tp, gd, td, gv, tv, fonteL, gc]) => {
+  carregaGLB('amigo-v1.json'),
+  carregaGLB('fabinho-v5.json'), textura('fabinho-v6.jpg')
+]).then(([gt, tt, ga, ta, gp, tp, gd, td, gv, tv, fonteL, gc, gf, tf]) => {
   const E = ELENCO;
   montarGLB('tuninho', gt, tt, E.tuninho.alt); montarGLB('adol', ga, ta, E.adol.alt); montarGLB('pinhaldo', gp, tp, E.pinhaldo.alt);
-  montarGLB('dona', gd, td, E.dona.alt); montarGLB('vo', gv, tv, E.vo.alt);
+  montarGLB('dona', gd, td, E.dona.alt); montarGLB('vo', gv, tv, E.vo.alt); montarGLB('fabinho', gf, tf, E.fabinho.alt);
   montarCao(gc); escolherPersonagem(personagem); letreiro(fonteL);
   criarTarefas(); atualizarHUD(); estado = 'pronto'; window.pronto = true; carregado = true;
   $('bJogar').disabled = false; $('bJogar').textContent = 'Começar';
   if (recorde) $('ovP').textContent += ` Seu recorde: ${fmt(recorde)}.`;
 }).catch(err => { console.error(err); $('bJogar').textContent = 'Não foi possível carregar'; });
-window.__V3 = THREE.Vector3; window.__dbg = { atualizarAmbiente, passaros, nuvens, folhas, lixoNPC, spawnLixoNPC, npcReset, pintar, fimDeJogo, fin, terminarFinal, mus, caoE, cao, camZero() { camYawAlvo = camYaw = 0; ultimoMouse = performance.now() + 9e9; }, get altura() { return altura; }, girarCam(a) { camYawAlvo = camYaw = rumo + Math.PI + a; ultimoMouse = performance.now() + 9e9; }, chars, get player() { return player; }, get tarefas() { return tarefas; }, get estado() { return estado; }, ZONAS, comecar, setUsar(v) { usando = v; }, get alvo() { return alvoTarefa; }, get carregando() { return carregando; }, get ferr() { return ferrAtual; }, camera, renderer, scene, livre, alcancavel, pontoNaZona, obst, criarTarefas, ferrG: ferr, ferramentas, figs, get personagem() { return personagem; }, get camDist() { return camDist; }, get camPitch() { return camPitch; }, get rumo() { return rumo; }, setRumo(r) { rumo = r; player.rotation.y = r; } };
 </script>
 </body>
 </html>
