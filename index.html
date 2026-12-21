@@ -18,8 +18,8 @@ button{font:inherit}
 </head>
 <body>
 <style>
-header{max-width:1240px;margin:0 auto;padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:2px 20px;align-items:baseline;justify-content:space-between}
-h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+header{max-width:1240px;margin:0 auto;padding:16px 16px 18px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4.4vw,40px);line-height:1.1;font-weight:800;background:linear-gradient(#8a5526,#6b3f1c);border:3px solid #3d220d;border-radius:14px;padding:4px 20px;color:#ffe08a;text-shadow:0 3px 0 #3d220d;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 header p{margin:0;color:var(--soft)}
 .stage{max-width:1240px;margin:0 auto;padding:0 16px}
 .frame{position:relative;border-radius:22px;overflow:hidden;background:#9fd6f2;aspect-ratio:16/9;box-shadow:0 18px 40px rgba(0,0,0,.35),0 0 0 6px #6b3f1c,0 0 0 10px #3d220d;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -80,27 +80,42 @@ header p{margin:0;color:var(--soft)}
 .cta{border:0;border-radius:999px;padding:10px 30px;min-height:52px;background:var(--acc);color:#3a2306;font-weight:800;font-size:clamp(17px,2.2vw,21px);cursor:pointer;box-shadow:0 5px 0 #b8860b}
 .cta.cta2{background:#fff;color:#18472f;box-shadow:0 5px 0 #9fb3a6}
 .cta[hidden]{display:none}
-/* jogadores, ranking e cadeado */
-#perfilOv{z-index:30;background:radial-gradient(circle at 50% 45%,rgba(8,30,18,.86),rgba(8,30,18,.97));user-select:text;-webkit-user-select:text}
+/* tela inicial: mural de melhores, entrada do jogador e caminho dos personagens */
+#perfilOv{z-index:30;padding:12px;background:radial-gradient(circle at 50% 40%,rgba(12,44,28,.55),rgba(6,24,15,.9));user-select:text;-webkit-user-select:text}
 #perfilOv[hidden]{display:none}
-.pf{width:min(94%,620px);max-height:100%;overflow:auto;display:grid;gap:clamp(6px,1.4vw,12px);text-align:center;font-size:clamp(13px,1.9vw,19px)}
-.pf h2{margin:0}
-.rank{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px}
-.rank li{display:flex;justify-content:space-between;gap:12px;background:rgba(255,255,255,.13);border-radius:12px;padding:4px 14px;cursor:pointer;font-weight:700}
-.rank li b{color:var(--acc)}
+.frame:has(#perfilOv:not([hidden])) #ov{visibility:hidden}
+.pf{width:min(100%,860px);max-height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px;font-size:clamp(13px,1.6vw,16px);line-height:1.35;scrollbar-width:thin}
+.pf h2{margin:0;font-size:clamp(24px,3.6vw,38px);text-wrap:balance}
+.mural,.entrada{border-radius:18px;padding:14px 16px}
+.mural{background:#fff5df;color:#2c1a08;border:5px solid #6b3f1c;box-shadow:0 0 0 3px #3d220d}
+.mural h3{margin:0 0 8px;font-size:clamp(16px,2.2vw,21px);line-height:1.1;text-align:center}
+.mural small{display:block;text-align:center;opacity:.75;margin-top:6px}
+.entrada{background:rgba(8,30,18,.9);border:2px solid rgba(255,255,255,.18);display:grid;gap:8px;align-content:center;text-align:center}
+.rank{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.rank li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;background:#f1e2bd;border-radius:10px;padding:4px 10px;cursor:pointer;font-weight:700}
+.rank li.vazio{display:block;text-align:center;cursor:default}
+.rank li:hover,.rank li:focus-visible{background:#ffe08a;outline:2px solid #6b3f1c}
+.rank li i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#8a6a43;color:#fff;font-size:13px}
+.rank li:nth-child(1) i{background:#c99400}.rank li:nth-child(2) i{background:#77808a}.rank li:nth-child(3) i{background:#a35a24}
+.rank li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank li b{font-variant-numeric:tabular-nums}
 .pf .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
-.pf input{font:inherit;font-weight:800;border:3px solid #fff;border-radius:999px;padding:6px 16px;min-height:46px;background:#fff;color:#18472f;text-align:center;width:min(60%,13em);text-transform:uppercase}
+.pf input{font:inherit;font-weight:800;border:3px solid #fff;border-radius:999px;padding:6px 16px;min-height:46px;background:#fff;color:#18472f;text-align:center;width:min(100%,13em);text-transform:uppercase}
+.pf input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #pfNome{text-transform:none}
-#pfCodigo{font-size:clamp(28px,6vw,54px);font-weight:900;letter-spacing:.18em;color:var(--acc)}
+#pfCodigo{font-size:clamp(30px,5vw,48px);font-weight:900;letter-spacing:.18em;color:var(--acc)}
 #pfCodigo[hidden]{display:none}
-#pfAviso{opacity:.85;font-weight:700}
+#pfAviso,#pfPriv{opacity:.85;font-weight:600}
 #pfZero{color:var(--acc);font-weight:800;text-decoration:underline;cursor:pointer}
-#pfMsg{min-height:2.6em;font-weight:700;color:var(--acc)}
+#pfMsg{min-height:2.7em;font-weight:700;color:var(--acc)}
+.trilha{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.trilha li{background:rgba(8,30,18,.9);border:2px solid rgba(255,255,255,.18);border-radius:14px;padding:6px 8px;text-align:center;font-weight:800;line-height:1.2}
+.trilha small{display:block;color:var(--acc);font-weight:700}
+@media(max-width:700px){.pf{grid-template-columns:minmax(0,1fr)}.entrada{order:-1}.trilha{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #jogInfo{align-self:center;background:rgba(0,0,0,.35);border-radius:999px;padding:3px 18px;font-weight:800;margin:0 0 8px;font-size:clamp(13px,1.8vw,18px)}
 #jogInfo:empty{display:none}
 #cadeado{display:none;position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:1.6em;height:1.6em;place-items:center;font-size:clamp(46px,11vw,110px);background:rgba(8,30,18,.55);border-radius:50%;pointer-events:none}
-.ov:not(.sel) #bTrocar,.ov:not(.sel) #jogInfo,.ov:not(.sel) #bDesb{display:none}
-#avisoDesb{display:none;align-self:center;background:#b3261e;color:#fff;border-radius:999px;padding:6px 20px;font-weight:800;margin:0 0 8px;font-size:clamp(13px,1.9vw,19px)}
+.ov:not(.sel) #bTrocar,.ov:not(.sel) #jogInfo{display:none}
 #bTrocar{min-height:44px;font-size:clamp(14px,1.8vw,17px);padding:8px 22px}
 .cta:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
 .cta[disabled]{opacity:.6;cursor:wait}
@@ -118,7 +133,7 @@ header p{margin:0;color:var(--soft)}
     <canvas id="gl"></canvas>
     <div class="hud">
       <div class="chip zonas" id="zonas"></div>
-      <div class="chip" style="text-align:right"><b id="hTotal">0%</b><small id="hTempo">0:00</small><small id="hPts" style="display:block">🪙 0</small></div>
+      <div class="chip" style="text-align:right"><b id="hTotal">0%</b><small id="hTempo">0:00</small><small id="hPts" style="display:block">⭐ 0</small></div>
     </div>
     <div class="hud" style="inset:auto auto 14px 74px"><div class="chip" id="ferr"><b id="ferrNome" style="font-size:18px">Mãos livres</b></div></div>
     <div id="toast"></div>
@@ -135,28 +150,35 @@ header p{margin:0;color:var(--soft)}
         <h2 id="ovT">Praça Limpa</h2>
         <p id="ovP">A praça amanheceu suja e sem cor. Chegue perto de cada tarefa e segure <b>Usar</b> (Espaço): a vassoura varre a sujeira, o pegador recolhe o lixo e o regador cuida das plantas. Leve o lixo ao ecoponto no centro, na lixeira da cor certa, e a casca de fruta à composteira.</p>
         <div id="jogInfo"></div>
-        <div id="avisoDesb"></div>
         <div id="cadeado" aria-hidden="true">🔒</div>
         <div class="escolha" id="escolha" role="group" aria-label="Personagem">
           <button class="seta-p" id="bAnt" type="button" aria-label="Personagem anterior">&#10094;</button>
           <span id="nomeP" aria-live="polite">Tuninho</span>
           <button class="seta-p" id="bProx" type="button" aria-label="Próximo personagem">&#10095;</button>
         </div>
-        <div class="botoes"><button class="cta" id="bJogar" disabled>Carregando…</button><button class="cta cta2" id="bSair" type="button" hidden>Sair</button><button class="cta" id="bDesb" type="button" hidden>Desbloquear</button><button class="cta cta2" id="bTrocar" type="button">Trocar jogador</button></div>
+        <div class="botoes"><button class="cta" id="bJogar" disabled>Carregando…</button><button class="cta cta2" id="bSair" type="button" hidden>Sair</button><button class="cta cta2" id="bTrocar" type="button">Trocar jogador</button></div>
       </div>
     </div>
     <div class="ov" id="perfilOv"><div class="pf">
-      <h2>Quem vai jogar?</h2>
-      <div><b>Melhores jogadores</b><ol class="rank" id="rank"></ol><small id="rankInfo"></small></div>
-      <div class="row">
-        <input id="pfNome" maxlength="12" placeholder="Seu nome" autocomplete="off" aria-label="Seu nome">
-        <input id="pfCod" maxlength="4" placeholder="Código" autocomplete="off" autocapitalize="characters" aria-label="Código de 4 letras e números" hidden style="width:7em">
-        <button class="cta" id="pfOk" type="button">Entrar</button>
-      </div>
-      <div id="pfCodigo" hidden></div>
-      <div id="pfMsg" aria-live="polite"></div>
-      <small id="pfAviso">Se esquecer o seu código, não dá para recuperar o progresso: será preciso começar do zero</small>
-      <a href="#" id="pfZero" role="button">Recomeçar progresso do zero</a>
+      <section class="mural">
+        <h3>Melhores pontuações</h3>
+        <ol class="rank" id="rank"></ol>
+        <small id="rankInfo"></small>
+      </section>
+      <section class="entrada">
+        <h2>Quem vai jogar?</h2>
+        <div class="row">
+          <input id="pfNome" maxlength="12" placeholder="Seu apelido" autocomplete="off" aria-label="Seu apelido">
+          <input id="pfCod" maxlength="4" placeholder="Código" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de 4 letras e números" hidden style="width:7em">
+          <button class="cta" id="pfOk" type="button">Entrar</button>
+        </div>
+        <div id="pfCodigo" hidden></div>
+        <div id="pfMsg" aria-live="polite"></div>
+        <small id="pfPriv">Seu apelido e seus pontos aparecem no ranking. Não use nome completo.</small>
+        <small id="pfAviso">Se esquecer o seu código, não dá para recuperar o progresso: será preciso começar do zero.</small>
+        <a href="#" id="pfZero" role="button">Recomeçar progresso do zero</a>
+      </section>
+      <ul class="trilha" id="trilha" aria-label="Personagens liberados por vitórias"></ul>
     </div></div>
     <button id="bSom" type="button" aria-label="Música">🎵 Tocar música</button>
   </div>
@@ -165,7 +187,7 @@ header p{margin:0;color:var(--soft)}
 .info{max-width:1240px;margin:0 auto;padding:24px 16px 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
 .card{background:var(--panel);border-radius:18px;padding:18px 20px}
 .card h3{margin:0 0 8px;font-size:22px;line-height:1.1}
-.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.keys{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);gap:4px 14px;margin:0}
 .keys dt{font-weight:800;color:var(--acc)}.keys dd{margin:0}
 .card p{margin:0 0 6px;color:var(--soft)}
 .lista{margin:0;padding:0;list-style:none;display:grid;gap:6px}
@@ -1071,15 +1093,17 @@ const ORDEM = Object.keys(ELENCO).filter(k => k !== 'vo');   // o Vô Pinhoto é
 let personagem = 'tuninho';
 try { personagem = localStorage.getItem('tuninhoPersonagem') || 'tuninho'; } catch (e) {}
 if (!ORDEM.includes(personagem)) personagem = 'tuninho';   // escolha antiga que saiu da lista
-// Pontos: cada tarefa vale 25 e a soma fica guardada. O Fabinho só é liberado ao chegar em PTS_DESBLOQ.
-const PRECO = { adol: 450, pinhaldo: 650, dona: 750, fabinho: 800 };   // moedinhas para desbloquear (o preço sobe a cada personagem); só o Tuninho começa liberado
-const PTS_TAREFA = { lixo: 5, varrer: 10, regar: 15 };   // moedinhas ganhas por tarefa
-let moedas = 0, ganhas = 0, lib = [], perfil = null, perfis = {}, master = false;   // moedas = saldo; ganhas = total já ganho (ranking); lib = personagens desbloqueados   // perfil = jogador atual {nome, cod, pts, pers}; perfis = todos, guardados neste navegador
-try { perfis = JSON.parse(localStorage.getItem('pracaLimpaPerfis4') || '{}') || {}; } catch (e) {}
+// Vitórias (partidas completas) liberam personagens; os pontos das tarefas só valem para o ranking.
+const VITORIAS = { adol: 2, pinhaldo: 3, dona: 4, fabinho: 5 };   // o Tuninho começa liberado
+const PTS_TAREFA = { lixo: 5, varrer: 10, regar: 15 };
+let pontos = 0, vitorias = 0, lib = [], perfil = null, perfis = {}, master = false;   // perfil = jogador atual; perfis = os deste aparelho
+try { const g = JSON.parse(localStorage.getItem('pracaLimpaPerfis4') || '{}'); if (g && typeof g === 'object') perfis = g; } catch (e) {}
 const salvarPerfis = () => { try { localStorage.setItem('pracaLimpaPerfis4', JSON.stringify(perfis)); } catch (e) {} };
-const bloqueado = k => !!PRECO[k] && !lib.includes(k);
-const rotuloNome = k => bloqueado(k) ? `🔒 ${ELENCO[k].nome} · 🪙 ${PRECO[k]}` : ELENCO[k].nome;
+const liberados = (vit, extra) => Object.keys(VITORIAS).filter(k => vit >= VITORIAS[k] || (Array.isArray(extra) && extra.includes(k)));
+const bloqueado = k => !!VITORIAS[k] && !lib.includes(k);
+const rotuloNome = k => bloqueado(k) ? `🔒 ${ELENCO[k].nome} · ${vitorias}/${VITORIAS[k]} vitórias` : ELENCO[k].nome;
 if (bloqueado(personagem)) personagem = 'tuninho';
+$('trilha').append(...Object.keys(VITORIAS).map(k => { const li = document.createElement('li'), s = document.createElement('small'); s.textContent = `🔒 ${VITORIAS[k]} vitórias`; li.append(ELENCO[k].nome, s); return li; }));
 const chars = {};
 function montarGLB(nome, gltf, textura, escala) {
   if (textura) { textura.flipY = false; textura.colorSpace = THREE.SRGBColorSpace; textura.anisotropy = 8; }
@@ -1115,8 +1139,7 @@ let modoSel = false;
 function atualizarSelecao(dt) {
   const sel = selecionando(), c = chars[personagem], bloq = sel && bloqueado(personagem);
   $('cadeado').style.display = bloq ? 'grid' : 'none';   // personagem bloqueado: aparece normal, com o cadeado na frente
-  if (sel) { const nt = rotuloNome(personagem), ji = master ? 'CEO · modo livre' : perfil ? `${perfil.nome} · 🪙 ${moedas}` : ''; if ($('nomeP').textContent !== nt) $('nomeP').textContent = nt; if ($('jogInfo').textContent !== ji) $('jogInfo').textContent = ji; }
-  $('bDesb').hidden = !bloq; if (bloq) { const tb = 'Desbloquear · 🪙 ' + PRECO[personagem]; if ($('bDesb').textContent !== tb) $('bDesb').textContent = tb; }
+  if (sel) { const nt = rotuloNome(personagem), ji = master ? 'CEO · modo livre' : perfil ? `${perfil.nome} · ⭐ ${pontos} pontos · 🏆 ${vitorias} ${vitorias === 1 ? 'vitória' : 'vitórias'}` : ''; if ($('nomeP').textContent !== nt) $('nomeP').textContent = nt; if ($('jogInfo').textContent !== ji) $('jogInfo').textContent = ji; }
   if (carregado) $('bJogar').disabled = bloq || !perfil;
   if (sel !== modoSel) {
     modoSel = sel; $('ov').classList.toggle('sel', sel); frame.classList.toggle('sel', sel);
@@ -1236,7 +1259,7 @@ function atualizarHUD() {
   let f = 0, tot = 0;
   for (const z of ZONAS) { const p = Math.round(z.feito / z.total * 100); f += z.feito; tot += z.total;
     const el = $('z' + z.i); el.querySelector('em').textContent = p + '%'; el.querySelector('i span').style.width = p + '%'; el.classList.toggle('ok', z.completa); }
-  $('hTotal').textContent = Math.round(f / tot * 100) + '%'; $('hPts').textContent = master ? '👑 CEO · modo livre' : '🪙 ' + moedas + (perfil ? ' · ' + perfil.nome : '');
+  $('hTotal').textContent = Math.round(f / tot * 100) + '%'; $('hPts').textContent = master ? '👑 CEO · modo livre' : '⭐ ' + pontos + (perfil ? ' · ' + perfil.nome : '');
 }
 const flocos = [];
 const geoPart = new THREE.BoxGeometry(.06, .06, .02), matPart = {};
@@ -1250,8 +1273,9 @@ function particulas(pos, cor, n = 14, forca = 2.5, vida = .9) {
 /* ================= REGRAS ================= */
 function concluir(t) { caoE.festa = 1.4;
   t.feito = true; const zn = ZONAS[t.zona]; zn.feito++;
-  const gan = master ? 0 : PTS_TAREFA[t.tipo] || 5; moedas += gan; ganhas += gan; if (perfil && !master) { perfil.moedas = moedas; perfil.total = ganhas; perfil.t = Date.now(); salvarPerfis(); salvarOnline(); }
-  atualizarHUD(); if (gan) toast('+' + gan + ' 🪙', .9);
+  const gan = master ? 0 : PTS_TAREFA[t.tipo] || 5; pontos += gan;   // o ponto é guardado na hora: sair no meio da partida não perde nada
+  if (perfil && !master) { perfil.total = pontos; perfil.t = Date.now(); salvarPerfis(); salvarOnline(); }
+  atualizarHUD(); if (gan) toast('+' + gan + ' ⭐', .9);
   if (zn.feito >= zn.total && !zn.completa) {
     zn.completa = true; acao('festa'); toast(`${zn.nome} limpinho! A cor voltou.`, 2.6);
     som(520, .15); setTimeout(() => som(660, .15), 140); setTimeout(() => som(880, .3), 280);
@@ -1372,13 +1396,18 @@ function comecar() {
 }
 function fimDeJogo() {
   estado = 'fim'; const novo = !recorde || tempoJogo < recorde; if (novo) { recorde = tempoJogo; try { localStorage.setItem('pracaLimpaRecorde', recorde); } catch (e) {} }
+  fin.desbloqueou = [];
+  if (perfil && !master) { vitorias++; const antes = lib; lib = liberados(vitorias, lib); fin.desbloqueou = lib.filter(k => !antes.includes(k));
+    perfil.vit = vitorias; perfil.lib = lib.slice(); perfil.t = Date.now(); salvarPerfis(); }
   salvarOnline(true); fin.novo = novo; setTimeout(iniciarFinal, 1800);   // a última área acende e então começa a festa
 }
 function mostrarFim() {
   fin.festaNova = false; acao('festa');
   $('ovT').textContent = 'Praça renovada!';
   $('ovP').textContent = `Você deixou as 4 áreas limpas em ${fmt(tempoJogo)}.` + (fin.novo ? ' Novo recorde!' : ` Recorde: ${fmt(recorde)}.`) + ' Obrigado por cuidar da praça de Tunas!';
-  $('bJogar').textContent = 'Jogar de novo'; $('ov').hidden = false; $('bJogar').focus({ preventScroll: true });
+  $('bJogar').textContent = 'Jogar de novo'; $('ov').hidden = false;
+  const novos = fin.desbloqueou || [];
+  if (novos.length) { fin.desbloqueou = []; fin.festaNova = true; escolherPersonagem(novos[0]); $('ovT').textContent = `Parabéns! Você desbloqueou ${ELENCO[novos[0]].nome}!`; } $('bJogar').focus({ preventScroll: true });
 }
 function pausar() {
   if (estado === 'jogando') { estado = 'pausa'; $('ovT').textContent = 'Pausa'; $('ovP').textContent = 'A praça espera por você.'; $('bJogar').textContent = 'Continuar'; $('bSair').hidden = false; $('ov').hidden = false; }
@@ -1401,30 +1430,45 @@ $('bPause').addEventListener('click', () => (estado === 'jogando' || estado === 
 
 /* ================= JOGADORES: nome + código de 4 caracteres, progresso e ranking ================= */
 const CODCH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sem 0/O/1/I para não confundir
-const novoCodigo = () => { let c; do { c = Array.from({ length: 4 }, () => CODCH[Math.floor(Math.random() * CODCH.length)]).join(''); } while (Object.values(perfis).some(p => p.cod === c)); return c; };
-const MASTER = { nome: 'CEO', sal: 'd0377561f6a250cf53d4ffe8c38b1fa0', it: 200000, hash: 'acb74380900ba24d2d54f210a8c76f773b7a795af01843495f69f98ce47678fc', master: true };   // login master: não ganha moedas, não salva nada e tem todos os personagens liberados; a senha não fica escrita aqui, só o resumo dela (PBKDF2)
-async function senhaMasterOk(s) { try { const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(s.trim().toUpperCase()), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(MASTER.sal.match(/../g), x => parseInt(x, 16)), iterations: MASTER.it }, key, 256);
-  return Array.from(new Uint8Array(bits), x => x.toString(16).padStart(2, '0')).join('') === MASTER.hash; } catch (e) { return false; } }
+const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), x => CODCH[x % CODCH.length]).join('');   // CODCH tem 32 letras: sorteio sem viés
+const MASTER = { nome: 'CEO', sal: 'd0377561f6a250cf53d4ffe8c38b1fa0', it: 200000, hash: 'acb74380900ba24d2d54f210a8c76f773b7a795af01843495f69f98ce47678fc', master: true };   // login master: não soma pontos, não salva nada e tem todos os personagens liberados; a senha não fica escrita aqui, só o resumo dela (PBKDF2)
+const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+async function derivar(texto, sal, voltas) {   // PBKDF2: deixa cada tentativa de adivinhação lenta
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(texto), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: voltas }, key, 256)); }
+async function senhaMasterOk(s) { try { return await derivar(s.trim().toUpperCase(), Uint8Array.from(MASTER.sal.match(/../g), x => parseInt(x, 16)), MASTER.it) === MASTER.hash; } catch (e) { return false; } }
+const hashCodigo = async (onde, cod) => { try { return 'p1$' + await derivar(cod, new TextEncoder().encode('praca:' + onde), 150000); } catch (e) { return sha(onde + ':' + cod); } };
+const confere = async (guardado, onde, cod) => guardado.startsWith('p1$') ? guardado === await hashCodigo(onde, cod) : guardado === await sha(onde + ':' + cod);   // aceita também o formato antigo
+// dados vindos do banco ou do aparelho podem ter sido alterados por alguém: só passa o que faz sentido
+const numero = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
+const limparNome = s => String(s || '').normalize('NFC').replace(/[^\p{L}\p{N} _.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const limpar = d => ({ nome: limparNome(d.nome), total: numero(d.total, 9999999), vit: numero(d.vit, 99999), lib: Array.isArray(d.lib) ? d.lib.filter(k => Object.hasOwn(VITORIAS, k)) : [],
+  pers: ORDEM.includes(d.pers) ? d.pers : 'tuninho', t: numero(d.t, 1e14), h: typeof d.h === 'string' ? d.h : '' });
+const erros = {};   // tentativas erradas por nome: depois de 5, espera 1 minuto
+function travado(key) { const e = erros[key]; return e && e.ate > Date.now() ? Math.ceil((e.ate - Date.now()) / 1000) : 0; }
+function errou(key) { const e = erros[key] || (erros[key] = { n: 0, ate: 0 }); if (++e.n >= 5) { e.n = 0; e.ate = Date.now() + 60000; } }
 let pfPend = null;
 const pfMsg = s => { $('pfMsg').textContent = s; };
 function desenharRank() {
-  const top = (rankOn || Object.values(perfis)).slice().sort((a, b) => (b.total || 0) - (a.total || 0) || a.nome.localeCompare(b.nome)).slice(0, 5), ol = $('rank'); ol.textContent = ''; $('rankInfo').textContent = rankOn ? '🌐 Ranking online' : 'Ranking só deste aparelho (online indisponível agora)';
-  if (!top.length) { const li = document.createElement('li'); li.textContent = 'Ninguém jogou ainda: seja o primeiro!'; li.style.cursor = 'default'; ol.append(li); return; }
-  top.forEach((p, i) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('b');
-    a.textContent = `${i + 1}. ${p.nome}`; b.textContent = `🪙 ${p.total || 0}`; li.append(a, b);
-    li.onclick = () => { if (pfPend) return; $('pfNome').value = p.nome; $('pfCod').hidden = false; $('pfCod').value = ''; $('pfCod').focus(); pfMsg(`Digite o código de ${p.nome} para continuar.`); };
+  const lista = rankOn || Object.values(perfis).map(limpar).filter(p => p.nome);
+  const top = lista.slice().sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome)).slice(0, 5), ol = $('rank'); ol.textContent = '';
+  $('rankInfo').textContent = rankOn ? '🌐 Ranking online' : 'Ranking só deste aparelho (online indisponível agora)';
+  if (!top.length) { const li = document.createElement('li'); li.className = 'vazio'; li.textContent = 'Ninguém jogou ainda: seja o primeiro!'; ol.append(li); return; }
+  top.forEach((p, i) => { const li = document.createElement('li'), m = document.createElement('i'), a = document.createElement('span'), b = document.createElement('b');
+    m.textContent = i + 1; a.textContent = p.nome; b.textContent = `⭐ ${p.total}`; li.append(m, a, b); li.tabIndex = 0;
+    li.onclick = () => { if (pfPend || pfOcupado) return; $('pfNome').value = p.nome; $('pfNome').dispatchEvent(new Event('input')); $('pfCod').hidden = false; $('pfCod').value = ''; $('pfCod').focus(); pfMsg(`Digite o código de ${p.nome} para continuar.`); };
+    li.onkeydown = e => { if (e.key === 'Enter') li.onclick(); };
     ol.append(li); });
 }
 function abrirPerfil() {
-  pfPend = null; perfil = null; moedas = 0; ganhas = 0; lib = []; master = false; $('pfCod').type = 'text'; $('pfCod').maxLength = 4;
+  enviarOnline(); pfPend = null; perfil = null; pontos = 0; vitorias = 0; lib = []; master = false; $('pfCod').type = 'text'; $('pfCod').maxLength = 4;
   let ult = ''; try { ult = localStorage.getItem('pracaLimpaUltimo4') || ''; } catch (e) {}
   $('pfNome').disabled = false; $('pfNome').value = ult; $('pfCod').hidden = true; $('pfCod').value = ''; $('pfCodigo').hidden = true; $('pfOk').textContent = 'Entrar';
-  pfMsg('Digite seu nome. Quem é novo recebe um código de 4 letras e números para continuar depois de onde parou.');
+  pfMsg('Digite seu apelido. Quem é novo recebe um código de 4 letras e números para continuar depois de onde parou.');
   desenharRank(); $('perfilOv').hidden = false; if (carregado) atualizarHUD();
 }
 function logar(p) {
-  perfil = p; moedas = p.moedas || 0; ganhas = p.total || 0; lib = (p.lib || []).slice(); pfPend = null; master = !!p.master; if (master) lib = Object.keys(PRECO);
+  perfil = p; pontos = numero(p.total, 9999999); vitorias = numero(p.vit, 99999); lib = liberados(vitorias, p.lib); pfPend = null; master = !!p.master; if (master) lib = Object.keys(VITORIAS);
   personagem = ORDEM.includes(p.pers) && !bloqueado(p.pers) ? p.pers : 'tuninho';
   if (!p.master) { try { localStorage.setItem('pracaLimpaUltimo4', p.nome); } catch (e) {} }
   if (carregado) { escolherPersonagem(personagem); atualizarHUD(); }
@@ -1434,57 +1478,70 @@ function logar(p) {
 const sha = async s => { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join(''); }
   catch (e) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'x' + h.toString(16).padStart(8, '0') + s.length; } };
 const comTempo = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo')), ms))]);
-let dbR = null, rankOn = null, pfOcupado = false, tSalvar = 0;
-function salvarOnline(agora) {   // guarda pontos e personagem do jogador atual (com pequena espera, para não escrever a cada tarefa)
-  if (!dbR || !perfil || !perfil.id || !perfil.h) return;
+let dbR = null, rankOn = null, pfOcupado = false, tSalvar = 0, pendente = null;
+function salvarOnline(agora) {   // guarda pontos, vitórias e personagem (com pequena espera, para não escrever a cada tarefa)
+  if (!dbR || !perfil || master || !perfil.id || !perfil.h) return;
+  if (pendente && pendente.id !== perfil.id) enviarOnline();
+  pendente = { id: perfil.id, doc: { nome: perfil.nome, h: perfil.h, total: perfil.total || 0, vit: perfil.vit || 0, lib: perfil.lib || [], pers: perfil.pers || 'tuninho', t: perfil.t || Date.now() } };   // copiado agora: trocar de jogador não perde a escrita
   clearTimeout(tSalvar);
-  tSalvar = setTimeout(() => { try { Promise.resolve(dbR.doc('ranking/' + perfil.id).set({ nome: perfil.nome, h: perfil.h, moedas: perfil.moedas || 0, total: perfil.total || 0, lib: perfil.lib || [], pers: perfil.pers || 'tuninho', t: perfil.t || Date.now() })).catch(() => {}); } catch (e) {} }, agora ? 0 : 2500);
+  if (agora) enviarOnline(); else tSalvar = setTimeout(enviarOnline, 2500);
 }
-function assinarRank() { try { dbR.collection('ranking').onSnapshot(snap => { rankOn = snap.docs.map(d => d.data()).filter(d => d && d.nome && isFinite(d.total)); desenharRank(); }); } catch (e) {} }
-if (window.claude && claude.use) claude.use('db').then(d => { dbR = d || null; if (dbR) assinarRank(); }).catch(() => {});
-addEventListener('pagehide', () => salvarOnline(true));
+function enviarOnline() {
+  clearTimeout(tSalvar); if (!pendente) return; const p = pendente; pendente = null;
+  try { Promise.resolve(dbR.doc('ranking/' + p.id).set(p.doc)).catch(() => {}); } catch (e) {}
+}
+function assinarRank() { try { dbR.collection('ranking').onSnapshot(snap => { rankOn = snap.docs.map(d => limpar(d.data() || {})).filter(p => p.nome); desenharRank(); }); } catch (e) {} }
+const dbPronto = window.claude && claude.use ? claude.use('db').then(d => { dbR = d || null; if (dbR) assinarRank(); }).catch(() => {}) : Promise.resolve();
+addEventListener('pagehide', enviarOnline);   // fechar ou minimizar no meio da partida não perde os pontos
+document.addEventListener('visibilitychange', () => { if (document.hidden) enviarOnline(); });
 async function pfEntrar() {
   if (pfPend) return logar(pfPend);
   if (pfOcupado) return;
-  const nome = $('pfNome').value.replace(/\s+/g, ' ').trim().slice(0, 12), low = nome.toLowerCase(), key = 'p_' + low;
-  if (!nome) return pfMsg('Digite o seu nome.');
-  if (low === MASTER.nome.toLowerCase()) {   // login master: a senha aparece como asteriscos
-    const cod = $('pfCod').value.trim(); $('pfCod').hidden = false; $('pfCod').type = 'password';
-    if (!cod) { $('pfCod').focus(); return pfMsg('Digite a senha.'); }
-    pfMsg('Conferindo…'); if (!(await senhaMasterOk(cod))) return pfMsg('Código incorreto.');
-    return logar(MASTER);
-  }
-  pfOcupado = true; $('pfOk').disabled = true; pfMsg('Procurando…');
+  const nome = limparNome($('pfNome').value), low = nome.toLowerCase(), key = 'p_' + low;
+  if (!nome) return pfMsg('Digite o seu apelido (letras e números).');
+  const espera = travado(key); if (espera) return pfMsg(`Muitas tentativas erradas. Espere ${espera} segundos.`);
+  const ehMaster = low === MASTER.nome.toLowerCase(), cod = $('pfCod').value.trim().toUpperCase();
+  if (ehMaster) { $('pfCod').hidden = false; $('pfCod').type = 'password'; if (!cod) { $('pfCod').focus(); return pfMsg('Digite a senha.'); } }
+  pfOcupado = true; $('pfOk').disabled = true; pfMsg(ehMaster ? 'Conferindo…' : 'Procurando…');
   try {
+    if (ehMaster) { if (!(await senhaMasterOk(cod))) { errou(key); return pfMsg('Código incorreto.'); } $('pfCod').value = ''; return logar(MASTER); }
+    await comTempo(dbPronto, 5000).catch(() => {});   // espera o banco antes de decidir se o nome é novo
     const id = dbR ? (await sha('nome:' + low)).slice(0, 24) : null;
     let on = null;   // null = sem internet/banco; false = não existe online; objeto = jogador online
-    if (id) { try { const s = await comTempo(dbR.doc('ranking/' + id).get(), 8000); on = s.exists ? s.data() : false; } catch (e) { on = null; } }
-    const zerar = pfZerar === key; pfZerar = ''; if (zerar && on) on = false;   // recomeço: ignora o jogador antigo desse nome
-    const loc = zerar ? null : perfis[key], idOk = on === null ? null : id;
-    if (on || loc) {
-      const quem = on ? on.nome : loc.nome, cod = $('pfCod').value.trim().toUpperCase();
+    if (id) { try { const s = await comTempo(dbR.doc('ranking/' + id).get(), 8000); on = s.exists ? limpar(s.data() || {}) : false; } catch (e) { on = null; } }
+    const zerar = pfZerar === key; pfZerar = '';
+    const loc = perfis[key];
+    // recomeçar só vale no aparelho onde o apelido foi criado: assim ninguém apaga o progresso de outra pessoa
+    if (zerar && !loc) return pfMsg(on ? 'Só dá para recomeçar um apelido no aparelho onde ele foi criado. Escolha outro apelido.' : 'Não há progresso desse apelido neste aparelho.');
+    if (zerar && on === null && id) return pfMsg('Sem conexão agora. Tente de novo em instantes.');
+    if (!zerar && !loc && on === null && id) return pfMsg('Sem conexão agora. Tente de novo em instantes.');
+    const idOk = on === null ? null : id;
+    if (!zerar && (on || loc)) {
+      const quem = on && on.nome ? on.nome : limparNome(loc.nome) || nome;
       $('pfCod').hidden = false;
       if (!cod) { $('pfCod').focus(); return pfMsg(`${quem} já joga aqui. Digite o código de 4 caracteres para continuar de onde parou.`); }
-      const ok = on ? on.h === await sha(id + ':' + cod) : cod === loc.cod;
-      if (!ok) return pfMsg('Código incorreto. Confira as 4 letras e números.');
-      const base = on && (!loc || (on.t || 0) >= (loc.t || 0)) ? on : (loc || on);   // vale o registro mais recente (online ou deste aparelho)
-      const p = { nome: quem, cod, moedas: base.moedas || 0, total: base.total || 0, lib: (base.lib || []).slice(), t: base.t || 0, pers: base.pers || 'tuninho', id: idOk, h: idOk ? await sha(idOk + ':' + cod) : null };
+      const ok = on ? await confere(on.h, id, cod) : loc.lh ? await confere(loc.lh, key, cod) : cod === loc.cod;
+      if (!ok) { errou(key); return pfMsg('Código incorreto. Confira as 4 letras e números.'); }
+      delete erros[key]; $('pfCod').value = '';
+      const meu = loc ? limpar(loc) : null, base = on && (!meu || on.t >= meu.t) ? on : meu;   // vale o registro mais recente (online ou deste aparelho)
+      const p = { nome: quem, lh: await hashCodigo(key, cod), total: base.total, vit: base.vit, lib: base.lib, t: base.t, pers: base.pers, id: idOk, h: idOk ? await hashCodigo(idOk, cod) : null };   // o código em si não é guardado
       perfis[key] = p; salvarPerfis(); logar(p); salvarOnline(true); return;
     }
-    const np = { nome, cod: novoCodigo(), moedas: 0, total: 0, lib: [], t: Date.now(), pers: 'tuninho', id: idOk, h: null }; if (idOk) np.h = await sha(idOk + ':' + np.cod);
-    perfis[key] = np; salvarPerfis(); pfPend = np; perfil = np; salvarOnline(true); perfil = null;
+    const novo = novoCodigo();
+    const np = { nome, lh: await hashCodigo(key, novo), total: 0, vit: 0, lib: [], t: Date.now(), pers: 'tuninho', id: idOk, h: idOk ? await hashCodigo(idOk, novo) : null };
+    perfis[key] = np; salvarPerfis(); perfil = np; master = false; salvarOnline(true); perfil = null; pfPend = np;
     $('pfNome').disabled = true; $('pfCod').hidden = true; $('pfOk').textContent = 'Continuar';
-    $('pfCodigo').textContent = np.cod; $('pfCodigo').hidden = false;
-    pfMsg(`Bem-vindo, ${nome}! Anote este código: é ele que confirma que você é você para continuar de onde parou. Se esquecer, terá que começar do zero.`);
+    $('pfCodigo').textContent = novo; $('pfCodigo').hidden = false;
+    pfMsg(`Bem-vindo, ${nome}! Anote este código: é ele que confirma que você é você. Se esquecer, terá que começar do zero.`);
   } finally { pfOcupado = false; $('pfOk').disabled = false; }
 }
 // "Recomeçar progresso do zero": dois cliques (o segundo confirma) e o nome digitado volta a ser um jogador novo, com código novo
 let pfZerar = '', pfZeroT = 0;
 $('pfZero').addEventListener('click', e => {
-  e.preventDefault(); const lk = $('pfZero'), nome = $('pfNome').value.replace(/\s+/g, ' ').trim().slice(0, 12);
+  e.preventDefault(); const lk = $('pfZero'), nome = limparNome($('pfNome').value);
   if (pfPend || pfOcupado) return;
   if (!nome) return pfMsg('Digite o nome que quer recomeçar do zero.');
-  if (!pfZeroT) { lk.textContent = `Confirmar: apagar o progresso de ${nome}`; pfMsg(`Isso apaga as moedas e os personagens liberados de ${nome}. Clique de novo para confirmar.`);
+  if (!pfZeroT) { lk.textContent = `Confirmar: apagar o progresso de ${nome}`; pfMsg(`Isso apaga os pontos, as vitórias e os personagens liberados de ${nome}. Clique de novo para confirmar.`);
     pfZeroT = setTimeout(() => { pfZeroT = 0; lk.textContent = 'Recomeçar progresso do zero'; }, 7000); return; }
   clearTimeout(pfZeroT); pfZeroT = 0; lk.textContent = 'Recomeçar progresso do zero';
   pfZerar = 'p_' + nome.toLowerCase(); pfEntrar();
@@ -1493,15 +1550,6 @@ $('pfNome').addEventListener('input', () => { const m = $('pfNome').value.trim()
 $('pfOk').addEventListener('click', pfEntrar);
 for (const id of ['pfNome', 'pfCod']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') pfEntrar(); });
 $('bTrocar').addEventListener('click', () => { if (estado === 'pronto' || estado === 'fim') abrirPerfil(); });
-// desbloquear personagem com as moedinhas (gasta o preço do saldo)
-let avT = 0;
-function avisoDesb(s) { const el = $('avisoDesb'); el.textContent = s; el.style.display = 'block'; clearTimeout(avT); avT = setTimeout(() => { el.style.display = 'none'; }, 3500); }
-$('bDesb').addEventListener('click', () => {
-  const k = personagem; if (!perfil || !bloqueado(k)) return;
-  if (moedas < PRECO[k]) return avisoDesb('Você não tem moedas suficientes. Continue jogando!');
-  moedas -= PRECO[k]; lib.push(k); perfil.moedas = moedas; perfil.lib = lib.slice(); perfil.t = Date.now(); salvarPerfis(); salvarOnline(true);
-  fin.festaNova = true; $('ovT').textContent = `Parabéns! Você desbloqueou ${ELENCO[k].nome}!`; atualizarHUD();
-});
 abrirPerfil();
 
 /* ================= ENTRADA ================= */
