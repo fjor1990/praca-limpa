@@ -201,6 +201,7 @@ header p{margin:0;color:var(--soft)}
       <dt>W A S D / setas</dt><dd>andar (Shift corre)</dd>
       <dt>Espaço</dt><dd>perto de uma tarefa usa a ferramenta (segure para varrer e regar); longe, pula</dd>
       <dt>Subir</dt><dd>suba pelo escorregador até a torre do parquinho e pelos degraus da arquibancada</dd>
+      <dt>F</dt><dd>trocar de ferramenta: vassoura, regador, mãos livres</dd>
       <dt>1 / 2 ou botões à esquerda</dt><dd>pegar ou guardar a vassoura / o regador</dd>
       <dt>Lixo</dt><dd>passe por cima com as mãos livres para pegar</dd>
       <dt>Arrastar o mouse</dt><dd>girar a câmera</dd>
@@ -1561,7 +1562,7 @@ addEventListener('keydown', e => {
   if (k === 'p' && !e.repeat) pausar();
   if (k === '1' && !e.repeat) alternar('varrer');
   if (k === '2' && !e.repeat) alternar('regar');
-  if (k === 'a' && !e.repeat && estado === 'jogando') alternar(!ferrAtual ? 'varrer' : ferrAtual === 'varrer' ? 'regar' : ferrAtual);   // A: vassoura → regador → nenhuma
+  if (k === 'f' && !e.repeat && estado === 'jogando') alternar(!ferrAtual ? 'varrer' : ferrAtual === 'varrer' ? 'regar' : ferrAtual);   // F: vassoura → regador → nenhuma
   if ((k === 'q' || k === 'r') && !e.repeat) { camYawAlvo += k === 'q' ? Math.PI / 4 : -Math.PI / 4; ultimoMouse = performance.now(); }
   if ((k === ' ' || k === 'e') && estado === 'jogando' && !e.repeat) { if (alvoTarefa) usando = true; else if (k === ' ') pular(); }
 });
@@ -1628,7 +1629,7 @@ function atualizarPersonagem(dt, controlavel) {
   const trabalhando = (usando || usandoBotao) && alvoTarefa;
   if (controlavel && !trabalhando) {
     if (tecla.w || tecla.arrowup) iz -= 1; if (tecla.s || tecla.arrowdown) iz += 1;
-    if (tecla.arrowleft) ix -= 1; if (tecla.d || tecla.arrowright) ix += 1;
+    if (tecla.a || tecla.arrowleft) ix -= 1; if (tecla.d || tecla.arrowright) ix += 1;
     if (toque && !toque.mouse) { const d = Math.hypot(toque.dx, toque.dy); if (d > 8) { ix = toque.dx / d; iz = toque.dy / d; forcaStick = Math.min(1, d / 60); } }
   }
   const len = Math.hypot(ix, iz); if (len > 1e-3) { ix /= len; iz /= len; }
