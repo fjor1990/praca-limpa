@@ -1095,16 +1095,16 @@ let personagem = 'tuninho';
 try { personagem = localStorage.getItem('tuninhoPersonagem') || 'tuninho'; } catch (e) {}
 if (!ORDEM.includes(personagem)) personagem = 'tuninho';   // escolha antiga que saiu da lista
 // Vitórias (partidas completas) liberam personagens; os pontos das tarefas só valem para o ranking.
-const VITORIAS = { adol: 2, pinhaldo: 3, dona: 4, fabinho: 5 };   // o Tuninho começa liberado
+const VITORIAS = { adol: 1, pinhaldo: 3, dona: 4, fabinho: 5 };   // o Tuninho começa liberado
 const PTS_TAREFA = { lixo: 5, varrer: 10, regar: 15 };
 let pontos = 0, vitorias = 0, lib = [], perfil = null, perfis = {}, master = false;   // perfil = jogador atual; perfis = os deste aparelho
 try { const g = JSON.parse(localStorage.getItem('pracaLimpaPerfis4') || '{}'); if (g && typeof g === 'object') perfis = g; } catch (e) {}
 const salvarPerfis = () => { try { localStorage.setItem('pracaLimpaPerfis4', JSON.stringify(perfis)); } catch (e) {} };
 const liberados = (vit, extra) => Object.keys(VITORIAS).filter(k => vit >= VITORIAS[k] || (Array.isArray(extra) && extra.includes(k)));
 const bloqueado = k => !!VITORIAS[k] && !lib.includes(k);
-const rotuloNome = k => bloqueado(k) ? `🔒 ${ELENCO[k].nome} · ${vitorias}/${VITORIAS[k]} vitórias` : ELENCO[k].nome;
+const rotuloNome = k => bloqueado(k) ? `🔒 ${ELENCO[k].nome} · ${vitorias}/${VITORIAS[k]} ${VITORIAS[k] === 1 ? 'vitória' : 'vitórias'}` : ELENCO[k].nome;
 if (bloqueado(personagem)) personagem = 'tuninho';
-$('trilha').append(...Object.keys(VITORIAS).map(k => { const li = document.createElement('li'), s = document.createElement('small'); s.textContent = `🔒 ${VITORIAS[k]} vitórias`; li.append(ELENCO[k].nome, s); return li; }));
+$('trilha').append(...Object.keys(VITORIAS).map(k => { const li = document.createElement('li'), s = document.createElement('small'); s.textContent = `🔒 ${VITORIAS[k]} ${VITORIAS[k] === 1 ? 'vitória' : 'vitórias'}`; li.append(ELENCO[k].nome, s); return li; }));
 const chars = {};
 function montarGLB(nome, gltf, textura, escala) {
   if (textura) { textura.flipY = false; textura.colorSpace = THREE.SRGBColorSpace; textura.anisotropy = 8; }
@@ -1778,7 +1778,7 @@ function escolherPersonagem(p) {
   const anterior = personagem;
   personagem = p; definirPapeis(); try { localStorage.setItem('tuninhoPersonagem', p); } catch (e) {}
   for (const k in chars) {
-    const c = chars[k]; c.cena.position.x = 0; c.cena.rotation.y = 0; c.cena.visible = true; c.w = null;
+    const c = chars[k]; c.cena.position.set(0, 0, 0); c.cena.rotation.y = 0; c.cena.visible = true; c.w = null;
     for (const b in c.rest) c.ossos[b].quaternion.copy(c.rest[b]);
     if (k === p) corpo.add(c.cena); else { if (c.cena.parent !== figs[k].grupo) { figs[k].grupo.add(c.cena); posicionarFig(figs[k]); } }
   }
