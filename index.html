@@ -1271,6 +1271,61 @@ function particulas(pos, cor, n = 14, forca = 2.5, vida = .9) {
     m.position.copy(pos); scene.add(m); flocos.push({ m, v: new THREE.Vector3((Math.random() - .5) * forca, forca * (.5 + Math.random() * .6), (Math.random() - .5) * forca), vida, max: vida }); }
 }
 
+
+/* ================= EFEITOS FEITOS À MÃO: brilhos (estrelinhas) e poeira ================= */
+function sistemaFx(max, aditivo, tex) {
+  const g = new THREE.BufferGeometry(), N = max;
+  const A = { position: new Float32Array(N * 3), aCor: new Float32Array(N * 3), aTam: new Float32Array(N), aAlfa: new Float32Array(N), aRot: new Float32Array(N) };
+  g.setAttribute('position', new THREE.BufferAttribute(A.position, 3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aCor', new THREE.BufferAttribute(A.aCor, 3).setUsage(THREE.DynamicDrawUsage));
+  for (const k of ['aTam', 'aAlfa', 'aRot']) g.setAttribute(k, new THREE.BufferAttribute(A[k], 1).setUsage(THREE.DynamicDrawUsage));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: aditivo ? THREE.AdditiveBlending : THREE.NormalBlending,
+    uniforms: { mapa: { value: tex }, escala: { value: 400 } },
+    vertexShader: 'attribute vec3 aCor; attribute float aTam, aAlfa, aRot; uniform float escala; varying vec3 vC; varying float vA, vR; void main(){ vC = aCor; vA = aAlfa; vR = aRot; vec4 mv = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * mv; gl_PointSize = aTam * escala / max(.1, -mv.z); }',
+    fragmentShader: 'uniform sampler2D mapa; varying vec3 vC; varying float vA, vR; void main(){ vec2 c = gl_PointCoord - .5; float cs = cos(vR), sn = sin(vR); c = vec2(c.x*cs - c.y*sn, c.x*sn + c.y*cs) + .5; vec4 t = texture2D(mapa, c); gl_FragColor = vec4(vC, t.a * vA);\n#include <colorspace_fragment>\n }' });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
+  return { pts, A, lista: [], max, g };
+}
+const texEstrela = texCanvas(64, 64, (c, w, h) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = i % 2 ? 5 : 31; c.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } c.closePath(); c.fill(); });
+const texPuff = texCanvas(64, 64, (c, w, h) => { for (let i = 0; i < 5; i++) { const x = 32 + (Math.random() - .5) * 16, y = 32 + (Math.random() - .5) * 16, g = c.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); } });
+const fxBrilho = sistemaFx(260, true, texEstrela), fxPoeira = sistemaFx(200, false, texPuff);
+const _cfx = new THREE.Color();
+function fxBrilhar(x, y, z, n, cores, raio = .5, vida = 1, tam = .3) {
+  for (let i = 0; i < n && fxBrilho.lista.length < fxBrilho.max; i++) { const a = Math.random() * 6.28, r = Math.random() * raio;
+    fxBrilho.lista.push({ x: x + Math.cos(a) * r, y: y + Math.random() * .3, z: z + Math.sin(a) * r, vx: Math.cos(a) * r * .8, vy: .6 + Math.random() * 1.1, vz: Math.sin(a) * r * .8, vida: vida * (.6 + Math.random() * .7), max: 0, tam: tam * (.6 + Math.random() * .8), rot: Math.random() * 6, vr: (Math.random() - .5) * 3, cor: Array.isArray(cores) ? cores[i % cores.length] : cores, ph: Math.random() * 6 }); fxBrilho.lista[fxBrilho.lista.length - 1].max = fxBrilho.lista[fxBrilho.lista.length - 1].vida; }
+}
+function fxPoeiraSoprar(x, y, z, n, cor = 0xb9a583, tam = .5, vida = .9, vel = .6) {
+  for (let i = 0; i < n && fxPoeira.lista.length < fxPoeira.max; i++) { const a = Math.random() * 6.28, v = vel * (.4 + Math.random() * .8);
+    const q = { x: x + (Math.random() - .5) * .2, y: y + Math.random() * .1, z: z + (Math.random() - .5) * .2, vx: Math.cos(a) * v, vy: .25 + Math.random() * .45, vz: Math.sin(a) * v, vida: vida * (.7 + Math.random() * .6), max: 0, tam: tam * (.7 + Math.random() * .6), rot: Math.random() * 6, vr: (Math.random() - .5) * 1.2, cor }; q.max = q.vida; fxPoeira.lista.push(q); }
+}
+function escreverFx(S, dt, brilho) {
+  const L = S.lista, A = S.A; let n = 0;
+  for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.vida -= dt; if (q.vida <= 0) { L.splice(i, 1); continue; } }
+  for (const q of L) { const u = 1 - q.vida / q.max;
+    if (brilho) { q.vy -= 1.1 * dt; q.vx *= 1 - dt * 1.2; q.vz *= 1 - dt * 1.2; } else { q.vx *= 1 - dt * 2; q.vz *= 1 - dt * 2; q.vy *= 1 - dt * 1.5; }
+    q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rot += q.vr * dt;
+    A.position[n * 3] = q.x; A.position[n * 3 + 1] = q.y; A.position[n * 3 + 2] = q.z; _cfx.set(q.cor); A.aCor[n * 3] = _cfx.r; A.aCor[n * 3 + 1] = _cfx.g; A.aCor[n * 3 + 2] = _cfx.b;
+    if (brilho) { A.aTam[n] = q.tam * (.55 + .45 * Math.sin(u * 3.14)) * (.75 + .25 * Math.sin(ambTempo * 20 + q.ph)); A.aAlfa[n] = Math.min(1, (1 - u) * 1.6); }
+    else { A.aTam[n] = q.tam * (.45 + u * 1.1); A.aAlfa[n] = .5 * (1 - u) * Math.min(1, u * 8); }
+    A.aRot[n] = q.rot; n++; }
+  const g = S.g; for (const k of ['position', 'aCor', 'aTam', 'aAlfa', 'aRot']) g.attributes[k].needsUpdate = true; g.setDrawRange(0, n);
+}
+let fxT = 0, fxPas = 0;
+function atualizarFx(dt) {
+  const k = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  fxBrilho.pts.material.uniforms.escala.value = k; fxPoeira.pts.material.uniforms.escala.value = k;
+  fxT += dt;
+  if (estado === 'jogando' && !modoSel) {
+    // poeirinha nos pés ao correr
+    fxPas -= dt; if (fxPas <= 0 && vel.length() > 2.2 && altura < .2) { fxPas = .16; fxPoeiraSoprar(player.position.x - Math.sin(rumo) * .25, .05, player.position.z - Math.cos(rumo) * .25, 1, 0xcbbd9f, .3, .7, .35); }
+    // as pistas soltam uma estrelinha de vez em quando, na cor da tarefa
+    if (fxT > .35) { fxT = 0; for (const t of tarefas) { if (t.feito || t === carregando || Math.hypot(t.x - player.position.x, t.z - player.position.z) > 9 || Math.random() > .5) continue; fxBrilhar(t.x, .25, t.z, 1, COR_T[t.tipo], .35, 1.1, .22); } }
+  }
+  if (fin.ativo && Math.random() < dt * 22) { const a = Math.random() * 6.28, r = 1 + Math.random() * 6; fxBrilhar(Math.cos(a) * r, .6 + Math.random() * 2.5, 4 + Math.sin(a) * r * .7, 1, [0xffcf3f, 0x6ee7a8, 0xff6b9a, 0x7ad3ff][Math.floor(Math.random() * 4)], .1, 1.6, .34); }
+  escreverFx(fxBrilho, dt, true); escreverFx(fxPoeira, dt, false);
+}
+
 /* ================= REGRAS ================= */
 function concluir(t) { caoE.festa = 1.4;
   t.feito = true; const zn = ZONAS[t.zona]; zn.feito++;
@@ -1281,6 +1336,7 @@ function concluir(t) { caoE.festa = 1.4;
     zn.completa = true; acao('festa'); toast(`${zn.nome} limpinho! A cor voltou.`, 2.6);
     som(520, .15); setTimeout(() => som(660, .15), 140); setTimeout(() => som(880, .3), 280);
     particulas(new THREE.Vector3(zn.x, 1.5, zn.z), [0xffcf3f, 0x6ee7a8, 0xff6b9a, 0x7ad3ff], 60, 5, 1.6);
+    for (let q = 0; q < 6; q++) setTimeout(() => fxBrilhar(zn.x + (Math.random() - .5) * 8, .3, zn.z + (Math.random() - .5) * 8, 18, [0xffcf3f, 0x6ee7a8, 0xff6b9a, 0x7ad3ff, 0xffffff], 1.2, 1.8, .4), q * 220);
     atualizarHUD();
     if (ZONAS.every(z => z.completa)) fimDeJogo();
   }
@@ -1289,7 +1345,7 @@ function entregar(l) {
   const t = carregando;
   if (l.tipo === t.lixo) {
     carregando = null; scene.remove(t.obj); mostrarFerramenta(null);
-    particulas(new THREE.Vector3(l.x, 1.5, l.z), TIPOS[l.tipo].cor, 16); som(600, .1); setTimeout(() => som(800, .12), 90);
+    particulas(new THREE.Vector3(l.x, 1.5, l.z), TIPOS[l.tipo].cor, 16); fxBrilhar(l.x, 1.3, l.z, 14, [TIPOS[l.tipo].cor, 0xffffff, 0xfff2a8], .5, 1.2, .3); som(600, .1); setTimeout(() => som(800, .12), 90);
     l.g.userData.pulo = .35; toast(l.tipo === 4 ? 'Na composteira vira adubo!' : 'Certinho!', 1.2);
     concluir(t);
   } else if (!l.g.userData.aviso) {
@@ -1318,7 +1374,7 @@ function atualizarTarefas(dt) {
     if (Math.hypot(t.x - p.x, t.z - p.z) < .8) {
       if (ferrAtual) { if (!avisoLixo) { toast(`Guarde ${ferrAtual === 'varrer' ? 'a vassoura' : 'o regador'} para pegar o lixo.`, 1.8); avisoLixo = 3; } break; }
       carregando = t; scene.remove(t.obj); scene.add(t.obj); t.obj.rotation.set(0, 0, 0); t.obj.scale.setScalar(1.3);
-      som(500, .08); mostrarFerramenta(null);
+      fxPoeiraSoprar(t.x, .1, t.z, 3, 0xcbbd9f, .4, .7, .5); som(500, .08); mostrarFerramenta(null);
       toast(t.lixo === 4 ? 'Casca de fruta: leve à composteira.' : `Leve o ${TIPOS[t.lixo].nome} à lixeira ${TIPOS[t.lixo].lixeira}.`, 1.8);
       break;
     }
@@ -1330,6 +1386,7 @@ function atualizarTarefas(dt) {
       t.prog = Math.min(1, t.prog + dt / (t.dur || (t.tipo === 'varrer' ? 1.1 : 1.4)));
       if (t.tipo === 'varrer') { const k = 1 - t.prog; t.obj.scale.setScalar(Math.max(.05, k)); t.obj.material.opacity = k;
         if (Math.random() < dt * 14) particulas(_v.set(t.x, .15, t.z), [0x9a6b2f, 0xb07a35, 0xc9b38a], 2, 1.5, .6);
+        if (Math.random() < dt * 16) fxPoeiraSoprar(t.x, .1, t.z, 1, 0xb9a583, .55, 1, .7);
         if (Math.random() < dt * 5) som(900 + Math.random() * 400, .05, 'triangle', .015); }
       else if (t.fl) { }   // canteiro ou floreira: as flores crescem em atualizarFlores conforme t.prog
       else if (t.obj.userData.pl) posePlanta(t);   // planta do Blender: levanta, abre e ganha cor conforme a água
@@ -1339,7 +1396,8 @@ function atualizarTarefas(dt) {
       if (t.tipo === 'regar') {
         if (Math.random() < dt * 20) { ferramentas.regar.getWorldPosition(_v); _v.y += .05; particulas(_v, 0x7ad3ff, 1, 1.2, .5); } }
       if (t.prog >= 1) {
-        if (t.tipo === 'varrer') scene.remove(t.obj); else if (t.fl) for (let q = 0; q < t.fl.length; q += 4) particulas(new THREE.Vector3(t.fl[q].x, t.fl[q].y + .9, t.fl[q].z), [t.cor, 0xffffff, 0xffe066], 2, 1.6); else particulas(new THREE.Vector3(t.x, .8, t.z), t.cor, 18, 2);
+        if (t.tipo === 'varrer') { scene.remove(t.obj); fxPoeiraSoprar(t.x, .1, t.z, 6, 0xcbbd9f, .8, 1.1, 1); fxBrilhar(t.x, .2, t.z, 12, [0xfff2a8, 0xffd23f, 0xffffff], .6, 1.1, .3); }
+        else { if (t.fl) for (let q = 0; q < t.fl.length; q += 4) particulas(new THREE.Vector3(t.fl[q].x, t.fl[q].y + .9, t.fl[q].z), [t.cor, 0xffffff, 0xffe066], 2, 1.6); else particulas(new THREE.Vector3(t.x, .8, t.z), t.cor, 18, 2); fxBrilhar(t.x, .6, t.z, 14, [t.cor, 0xffffff, 0xbff0ff], .6, 1.3, .3); }
         som(t.tipo === 'varrer' ? 700 : 760, .12); concluir(t);
       }
     }
@@ -2632,6 +2690,7 @@ function quadro() {
     atualizarSelecao(dt);
   }
   atualizarMusica(dt);
+  atualizarFx(dt);
   for (let i = flocos.length - 1; i >= 0; i--) { const f = flocos[i]; f.vida -= dt; f.v.y -= 8 * dt; f.m.position.addScaledVector(f.v, dt); f.m.rotation.x += dt * 9; f.m.scale.setScalar(Math.max(.05, f.vida / f.max));
     if (f.vida <= 0) { scene.remove(f.m); flocos.splice(i, 1); } }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
